@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Zajednicka podesavanja za SVE projekte u ovom folderu (Visual Studio ih sam ucita).
+  - include folderi: svi .h fajlovi se ukljucuju samo imenom, npr. #include "buffer_pool.h"
+  - _CRT_SECURE_NO_WARNINGS i _WINSOCK_DEPRECATED_NO_WARNINGS gase upozorenja za strcpy, inet_addr i slicno
+-->
+<Project>
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <AdditionalIncludeDirectories>$(MSBuildThisFileDirectory)Structures;$(MSBuildThisFileDirectory)Net;$(MSBuildThisFileDirectory)MqsClient;$(MSBuildThisFileDirectory)Mqs;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;_WINSOCK_DEPRECATED_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
+  </ItemDefinitionGroup>
+</Project>
