@@ -1,4 +1,4 @@
-// mqs_client.cpp - PRAZNA IMPLEMENTACIJA. Prvi deo je zamenjuje pravom u koraku 1.5.
+// mqs_client.cpp - PRAZNA IMPLEMENTACIJA
 #include "mqs_client.h"
 
 bool MqsConnect(const char* host, int port) { (void)host; (void)port; return false; }

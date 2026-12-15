@@ -1,4 +1,4 @@
-// tk.h - nit TK: select nad procesima, cita zahteve (korak 1.4, prvi deo).
+// tk.h - nit TK: select nad procesima, cita zahteve
 // Svaki modul sa nitima ima isti oblik, da main moze svima isto da upravlja.
 #pragma once
 #include "common.h"

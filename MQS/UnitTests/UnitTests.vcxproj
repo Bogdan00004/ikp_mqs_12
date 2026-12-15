@@ -124,6 +124,9 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="test_net.cpp" />
+    <ClCompile Include="test_pool.cpp" />
+    <ClCompile Include="test_ring.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="test_util.h" />

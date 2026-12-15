@@ -1,4 +1,4 @@
-// tk.cpp - PRAZNA IMPLEMENTACIJA. Prvi deo je zamenjuje pravom u koraku 1.4.
+// tk.cpp - PRAZNA IMPLEMENTACIJA
 #include "tk.h"
 
 bool tk_start() { return true; }

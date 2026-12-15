@@ -1,4 +1,3 @@
-// buffer_pool.h - buffer pool (korak 1.1, prvi deo). Poglavlje 3.3 plana.
 #pragma once
 #include "mqs_types.h"
 
@@ -7,3 +6,4 @@ void      pool_destroy();
 MsgBlock* pool_acquire();                    // refs = 1; NULL kad je pool pun
 void      block_addref(MsgBlock* b);
 void      block_release(MsgBlock* b);        // poslednji drzalac vraca blok u pool
+int       pool_free_count();                 // broj slobodnih blokova (za testove i nadzor)

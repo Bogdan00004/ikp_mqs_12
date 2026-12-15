@@ -1,4 +1,4 @@
-// tt.cpp - PRAZNA IMPLEMENTACIJA. Drugi deo je zamenjuje pravom u koraku 2.7.
+// tt.cpp - PRAZNA IMPLEMENTACIJA
 #include "tt.h"
 
 bool tt_start() { return true; }

@@ -1,4 +1,4 @@
-// workers.h - 4 radnika koji salju odgovore i isporuke (korak 1.6, prvi deo). Poglavlje 3.3 plana.
+// workers.h - 4 radnika koji salju odgovore i isporuke 
 #pragma once
 #include "mqs_types.h"
 

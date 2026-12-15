@@ -1,4 +1,4 @@
-// clients.cpp - PRAZNA IMPLEMENTACIJA. Prvi deo je zamenjuje pravom u koraku 1.4.
+// clients.cpp 
 #include "clients.h"
 
 Client* clients_acquire(int connId) { (void)connId; return NULL; }

@@ -1,5 +1,6 @@
 // main.cpp servisa - za sada samo definise globalne promenljive iz common.h.
-// Pravi redosled pokretanja i gasenja pise prvi deo u koraku 1.4 (poglavlje 3.1 plana).
+// Svaki modul sa nitima ima isti oblik (start, wake, handles, destroy), pa main
+// sve pokrece i gasi na isti nacin.
 #include <stdio.h>
 #include "common.h"
 

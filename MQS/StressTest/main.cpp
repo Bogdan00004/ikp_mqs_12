@@ -1,5 +1,4 @@
-// StressTest - dva stres testa (koraci 1.9 i 2.10). Svaki test dobija svoj fajl
-// (stress1.cpp, stress2.cpp) kad bude pisan; main ih bira po argumentu.
+// StressTest - dva stres testa 
 #include <stdio.h>
 #include "common.h"
 #include "mqs_client.h"

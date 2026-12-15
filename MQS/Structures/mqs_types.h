@@ -1,4 +1,4 @@
-// mqs_types.h - tipovi koje dele oba dela (poglavlje 3.2 plana).
+// mqs_types.h - tipovi koje dele oba dela 
 #pragma once
 #include "common.h"
 

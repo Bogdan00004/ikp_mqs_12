@@ -1,4 +1,4 @@
-// TestApp - probna aplikacija koja koristi MqsClient (korak 1.7, prvi deo).
+// TestApp - probna aplikacija koja koristi MqsClient 
 #include <stdio.h>
 #include "common.h"
 #include "mqs_client.h"

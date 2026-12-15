@@ -1,5 +1,5 @@
-// hash_map.cpp - PRAZNA IMPLEMENTACIJA. Drugi deo je zamenjuje pravom u koraku 2.1.
-// Prvi deo koristi HashMapu za tabelu klijenata (korak 1.4), pa je 2.1 prvi na redu u drugom delu.
+// hash_map.cpp - PRAZNA IMPLEMENTACIJA.
+
 #include "hash_map.h"
 
 HashMap* hm_create(int keySize, int initialBuckets) { (void)keySize; (void)initialBuckets; return NULL; }

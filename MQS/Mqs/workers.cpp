@@ -1,4 +1,4 @@
-// workers.cpp - PRAZNA IMPLEMENTACIJA. Prvi deo je zamenjuje pravom u koraku 1.6.
+// workers.cpp - PRAZNA IMPLEMENTACIJA
 #include "workers.h"
 
 void job_post(const Job& j) { (void)j; }

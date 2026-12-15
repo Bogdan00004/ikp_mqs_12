@@ -1,4 +1,4 @@
-// link.h - veza izmedju servisa, niti TS i TV (korak 2.8, drugi deo).
+// link.h - veza izmedju servisa, niti TS i TV 
 #pragma once
 #include "common.h"
 

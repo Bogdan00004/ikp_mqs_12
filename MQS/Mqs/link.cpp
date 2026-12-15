@@ -1,4 +1,4 @@
-// link.cpp - PRAZNA IMPLEMENTACIJA. Drugi deo je zamenjuje pravom u koraku 2.8.
+// link.cpp - PRAZNA IMPLEMENTACIJA
 #include "link.h"
 
 bool link_start() { return true; }

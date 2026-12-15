@@ -1,4 +1,4 @@
-// td.cpp - PRAZNA IMPLEMENTACIJA. Drugi deo je zamenjuje pravom u koraku 2.4.
+// td.cpp - PRAZNA IMPLEMENTACIJA
 #include "td.h"
 
 bool td_start() { return true; }

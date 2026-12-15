@@ -1,4 +1,4 @@
-// ring_buffer.h - Fifo i Ring (korak 1.2, prvi deo). Poglavlje 3.3 plana.
+// ring_buffer.h - Fifo i Ring 
 #pragma once
 #include "common.h"
 

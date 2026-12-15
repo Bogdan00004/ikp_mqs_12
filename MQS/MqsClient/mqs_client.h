@@ -1,9 +1,9 @@
-// mqs_client.h - biblioteka za procese (korak 1.5, prvi deo). Poglavlje 3.5 plana.
+// mqs_client.h - biblioteka za procese
 //
-// Ukljuci ovaj fajl POSLE common.h ili windows.h: windows.h definise makro
-// SendMessage (SendMessageA/W) koji bi pokvario ime nase funkcije, pa ga ovde skidamo.
+// Ukljucuje se posle common.h ili windows.h: windows.h definise makro SendMessage
+// (SendMessageA/W) koji bi promenio ime ove funkcije, pa se ovde skida.
 //
-// VAZNO: povratni pozivi (MqsMessageCallback, MqsNotifyCallback) izvrsavaju se u niti
+// povratni pozivi (MqsMessageCallback, MqsNotifyCallback) izvrsavaju se u niti
 // biblioteke koja cita sa veze, zato u njima NE SMEJU da se zovu funkcije ove biblioteke
 // koje cekaju odgovor (SendMessage, MqsSubscribe, Resend, GetDeadLetters): zaglavile bi se.
 #pragma once

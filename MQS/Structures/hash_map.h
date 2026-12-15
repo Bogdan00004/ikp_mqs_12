@@ -1,4 +1,3 @@
-// hash_map.h - HashMapa (korak 2.1, drugi deo). Poglavlje 3.4 plana.
 // Bez zakljucavanja; kljuc je blok od keySize bajtova (samo int32 polja, bez popune).
 #pragma once
 #include "common.h"

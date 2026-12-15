@@ -1,4 +1,4 @@
-// td.h - nit TD: obradjuje zahteve iz RQ (korak 2.4, drugi deo).
+// td.h - nit TD: obradjuje zahteve iz RQ 
 #pragma once
 #include "common.h"
 

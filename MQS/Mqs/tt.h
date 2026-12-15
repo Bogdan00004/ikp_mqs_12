@@ -1,4 +1,4 @@
-// tt.h - nit TT: tajmer za rokove potvrda (korak 2.7, drugi deo).
+// tt.h - nit TT: tajmer za rokove potvrda
 #pragma once
 #include "common.h"
 

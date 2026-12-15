@@ -1,4 +1,4 @@
-// clients.h - tabela povezanih procesa (korak 1.4, prvi deo). Poglavlje 3.3 plana.
+// clients.h - tabela povezanih procesa.
 #pragma once
 #include "mqs_types.h"
 
