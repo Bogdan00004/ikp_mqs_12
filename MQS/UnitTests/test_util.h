@@ -13,6 +13,7 @@ extern int g_failed;
 // Spisak testova (po jedan po fajlu).
 void test_pool();
 void test_ring();
+void test_hashmap();
 void test_net();
 void test_client();
 void test_workers();

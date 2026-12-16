@@ -11,6 +11,7 @@ int main()
 {
     RUN(test_pool);
     RUN(test_ring);
+    RUN(test_hashmap);
     RUN(test_net);
     RUN(test_client);
     RUN(test_workers);
