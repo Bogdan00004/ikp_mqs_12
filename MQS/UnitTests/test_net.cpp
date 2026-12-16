@@ -40,7 +40,7 @@ static bool send_raw_header(SOCKET s, uint32_t type, uint32_t length)
     return net_send_all(s, &h, sizeof(h));
 }
 
-// ---------------------------------------------------------------- osnovne funkcije
+//  osnovne funkcije
 
 static void test_net_basics()
 {
@@ -61,7 +61,7 @@ static void test_net_basics()
     CHECK(net_listen("nije adresa", 0, 1) == INVALID_SOCKET);
 }
 
-// ---------------------------------------------------------------- svi tipovi okvira
+//  svi tipovi okvira
 
 static void test_roundtrip_requests()
 {
@@ -325,7 +325,7 @@ static void test_wire_format()
     close_pair(a, b);
 }
 
-// ---------------------------------------------------------------- ogranicenja i greske
+//  ogranicenja i greske
 
 static void test_length_limits()
 {
@@ -452,7 +452,7 @@ static void test_inconsistent_frames()
     close_pair(a, b);
 }
 
-// ---------------------------------------------------------------- tok bajtova
+//  tok bajtova
 
 // Okvir stize bajt po bajt; citanje ga mora sastaviti.
 struct TrickleArgs { SOCKET s; const char* data; int len; };
@@ -564,6 +564,34 @@ static void test_pool_exhausted()
     free(taken);
     close_pair(a, b);
 }
+static void test_wait_readable()
+{
+    SOCKET a = INVALID_SOCKET, b = INVALID_SOCKET;
+    CHECK(make_pair(&a, &b));
+
+    // Nista ne stize: vraca se posle isteka vremena, ne blokira.
+    DWORD t0 = GetTickCount();
+    CHECK(net_wait_readable(b, 150) == 0);
+    DWORD took = GetTickCount() - t0;
+    CHECK(took >= 100 && took < 1500);
+
+    // Stigao je bajt: spremno je odmah.
+    char byte = 'x';
+    CHECK(net_send_all(a, &byte, 1));
+    t0 = GetTickCount();
+    CHECK(net_wait_readable(b, 5000) == 1);
+    CHECK(GetTickCount() - t0 < 1000);
+    char got = 0;
+    CHECK(net_recv_all(b, &got, 1) && got == 'x');
+    CHECK(net_wait_readable(b, 20) == 0);
+
+    // Druga strana zatvara vezu: i to je spremno, jer recv vraca 0.
+    closesocket(a);
+    CHECK(net_wait_readable(b, 5000) == 1);
+    char none = 0;
+    CHECK(!net_recv_all(b, &none, 1));
+    closesocket(b);
+}
 
 void test_net()
 {
@@ -571,6 +599,7 @@ void test_net()
     CHECK(pool_init(16));
 
     test_net_basics();
+    test_wait_readable();
     test_roundtrip_requests();
     test_roundtrip_replies();
     test_roundtrip_dead_letters();

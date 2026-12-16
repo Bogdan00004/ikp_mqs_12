@@ -27,6 +27,12 @@
     <ClCompile Include="test_net.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_client.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="test_workers.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="test_util.h">

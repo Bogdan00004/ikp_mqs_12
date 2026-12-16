@@ -1,6 +1,5 @@
-// queues.h - lokalni redovi (korak 2.3, drugi deo). Poglavlje 3.4 plana.
-// Ovde je samo deo koji koristi prvi deo (radnici); drugi deo dodaje ostalo
-// (queue_find, queue_enqueue, queue_subscribe, queue_confirm...).
+// queues.h - lokalni redovi
+
 #pragma once
 #include "mqs_types.h"
 

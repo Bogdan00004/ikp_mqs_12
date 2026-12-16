@@ -134,6 +134,41 @@ static void test_threads()
 
     pool_destroy();
 }
+// Spisak neisporucenih poruka: oslobadjanje vraca sve blokove, a nepopunjene stavke ne smetaju.
+static void test_dead_snapshot()
+{
+    CHECK(pool_init(32));
+
+    DeadSnapshot* empty = dead_snapshot_create(0);
+    CHECK(empty != NULL && empty->count == 0);
+    dead_snapshot_release(empty);
+
+    DeadSnapshot* s = dead_snapshot_create(10);
+    CHECK(s != NULL && s->count == 10 && s->items != NULL);
+    int allEmpty = 1;
+    for (int i = 0; i < 10; ++i)
+        if (s->items[i].block != NULL)
+            allEmpty = 0;
+    CHECK(allEmpty);
+
+    for (int i = 0; i < 7; ++i) {                  // popunjeno je samo 7 od 10 stavki
+        s->items[i].messageId = i;
+        s->items[i].block = pool_acquire();
+    }
+    CHECK(pool_free_count() == 32 - 7);
+
+    MsgBlock* shared = s->items[3].block;          // jos neko drzi blok iz spiska
+    block_addref(shared);
+    dead_snapshot_release(s);
+    CHECK(pool_free_count() == 32 - 1);
+    CHECK(shared->refs == 1);
+    block_release(shared);
+    CHECK(pool_free_count() == 32);
+
+    CHECK(dead_snapshot_create(-1) == NULL);
+    dead_snapshot_release(NULL);
+    pool_destroy();
+}
 
 void test_pool()
 {
@@ -141,4 +176,5 @@ void test_pool()
     test_refcount();
     test_init_errors();
     test_threads();
+    test_dead_snapshot();
 }

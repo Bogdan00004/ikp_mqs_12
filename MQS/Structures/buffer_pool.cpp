@@ -106,3 +106,34 @@ int pool_free_count()
     LeaveCriticalSection(&s_cs);
     return n;
 }
+
+DeadSnapshot* dead_snapshot_create(int count)
+{
+    if (count < 0)
+        return NULL;
+
+    DeadSnapshot* s = (DeadSnapshot*)malloc(sizeof(DeadSnapshot));
+    if (s == NULL)
+        return NULL;
+
+    s->count = count;
+    s->items = NULL;
+    if (count > 0) {
+        s->items = (DeadItem*)calloc((size_t)count, sizeof(DeadItem));
+        if (s->items == NULL) {
+            free(s);
+            return NULL;
+        }
+    }
+    return s;
+}
+
+void dead_snapshot_release(DeadSnapshot* s)
+{
+    if (s == NULL)
+        return;
+    for (int i = 0; i < s->count; ++i)
+        block_release(s->items[i].block);       // block_release(NULL) ne radi nista
+    free(s->items);
+    free(s);
+}

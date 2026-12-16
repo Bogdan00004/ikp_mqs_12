@@ -14,3 +14,5 @@ extern int g_failed;
 void test_pool();
 void test_ring();
 void test_net();
+void test_client();
+void test_workers();

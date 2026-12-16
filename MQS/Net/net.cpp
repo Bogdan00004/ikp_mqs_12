@@ -15,6 +15,20 @@ void net_cleanup()
     WSACleanup();
 }
 
+int net_wait_readable(SOCKET s, int timeoutMs)
+{
+    fd_set readSet;
+    FD_ZERO(&readSet);
+    FD_SET(s, &readSet);
+    timeval tv;
+    tv.tv_sec = timeoutMs / 1000;
+    tv.tv_usec = (timeoutMs % 1000) * 1000;
+    int n = select((int)s + 1, &readSet, NULL, NULL, &tv);       // prvi argument Windows ignorise
+    if (n == SOCKET_ERROR)
+        return -1;
+    return n > 0 ? 1 : 0;
+}
+
 bool net_send_all(SOCKET s, const void* buf, int len)
 {
     if (len < 0)
