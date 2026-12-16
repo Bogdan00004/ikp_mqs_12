@@ -173,6 +173,34 @@ static void test_usage()
     CHECK(usage != NULL && strlen(usage) > 40);
     CHECK(strstr(usage, "mqs 1 5000 6000 7000 - 1 2 3") != NULL);
     CHECK(strstr(usage, "mqs 2 5000 6001 7000 127.0.0.1 10 11") != NULL);
+    CHECK(strstr(usage, "MQS_POOL_BLOCKS") != NULL);
+}
+
+// Vrednost promenljive okruzenja MQS_POOL_BLOCKS: out se menja samo kad je tekst ispravan.
+static void check_pool_blocks(const char* text, bool valid, int expected)
+{
+    int out = 12345;
+    CHECK(config_pool_blocks(text, &out) == valid);
+    CHECK(out == (valid ? expected : 12345));
+}
+
+static void test_pool_blocks()
+{
+    check_pool_blocks(NULL, true, POOL_BLOCKS);
+    check_pool_blocks("", true, POOL_BLOCKS);
+    check_pool_blocks("1", true, 1);
+    check_pool_blocks("4", true, 4);
+    check_pool_blocks("16384", true, 16384);
+    check_pool_blocks("262144", true, MAX_POOL_BLOCKS);
+    check_pool_blocks("0", false, 0);
+    check_pool_blocks("-5", false, 0);
+    check_pool_blocks("+4", false, 0);
+    check_pool_blocks(" 4", false, 0);
+    check_pool_blocks("4 ", false, 0);
+    check_pool_blocks("12x", false, 0);
+    check_pool_blocks("abc", false, 0);
+    check_pool_blocks("262145", false, 0);
+    check_pool_blocks("99999999999", false, 0);
 }
 
 void test_config()
@@ -181,4 +209,5 @@ void test_config()
     test_invalid();
     test_queues();
     test_usage();
+    test_pool_blocks();
 }

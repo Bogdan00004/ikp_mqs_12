@@ -13,10 +13,7 @@
 #include "tk.h"
 #include "workers.h"
 
-// Servis ih definise u Mqs/main.cpp, koji nije deo testova.
-ServiceConfig g_cfg = {};
-volatile LONG g_shutdown = 0;
-Ring* g_rq = NULL, * g_po = NULL, * g_jobs = NULL;
+
 
 //  pomocne funkcije
 

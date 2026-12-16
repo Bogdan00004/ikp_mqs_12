@@ -162,9 +162,12 @@ int clients_get_subscription(int connId)
     return queueId;
 }
 
+// shutdown sam ne mora da prekine slanje koje je vec blokirano u drugoj niti (radnik ceka proces koji ne cita), pa se otkazuju i zahtevi u toku na tom soketu.
 static void shutdown_one(const void*, void* value, void*)
 {
-    shutdown(((const Client*)value)->sock, SD_BOTH);
+    SOCKET s = ((const Client*)value)->sock;
+    shutdown(s, SD_BOTH);
+    CancelIoEx((HANDLE)s, NULL);
 }
 
 void clients_shutdown_all()

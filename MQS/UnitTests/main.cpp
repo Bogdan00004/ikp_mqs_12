@@ -17,6 +17,7 @@ int main()
     RUN(test_client);
     RUN(test_workers);
     RUN(test_tk);
+    RUN(test_service);
 
     printf("Provera: %d, neuspelo: %d\n", g_checks, g_failed);
     return g_failed == 0 ? 0 : 1;

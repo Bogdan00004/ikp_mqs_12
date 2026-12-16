@@ -125,7 +125,12 @@
   <ItemGroup>
     <ClCompile Include="..\Mqs\clients.cpp" />
     <ClCompile Include="..\Mqs\config.cpp" />
+    <ClCompile Include="..\Mqs\link.cpp" />
+    <ClCompile Include="..\Mqs\queues.cpp" />
+    <ClCompile Include="..\Mqs\service.cpp" />
+    <ClCompile Include="..\Mqs\td.cpp" />
     <ClCompile Include="..\Mqs\tk.cpp" />
+    <ClCompile Include="..\Mqs\tt.cpp" />
     <ClCompile Include="..\Mqs\workers.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="test_client.cpp" />
@@ -134,6 +139,7 @@
     <ClCompile Include="test_net.cpp" />
     <ClCompile Include="test_pool.cpp" />
     <ClCompile Include="test_ring.cpp" />
+    <ClCompile Include="test_service.cpp" />
     <ClCompile Include="test_tk.cpp" />
     <ClCompile Include="test_workers.cpp" />
   </ItemGroup>

@@ -27,7 +27,17 @@ const char* config_usage()
 {
     return "Upotreba: mqs <idServisa 1|2> <T u ms> <port za procese> <port veze> <adresa drugog servisa ili -> <idRedova...>\n"
         "Primer:   mqs 1 5000 6000 7000 - 1 2 3\n"
-        "          mqs 2 5000 6001 7000 127.0.0.1 10 11\n";
+        "          mqs 2 5000 6001 7000 127.0.0.1 10 11\n"
+        "Promenljiva okruzenja MQS_POOL_BLOCKS menja broj blokova u poolu (podrazumevano 16384).\n";
+}
+
+bool config_pool_blocks(const char* text, int* out)
+{
+    if (text == NULL || text[0] == '\0') {
+        *out = POOL_BLOCKS;
+        return true;
+    }
+    return parse_int(text, 1, MAX_POOL_BLOCKS, out);
 }
 
 static bool has_queue(const int* ids, int count, int id)

@@ -128,6 +128,7 @@
     <ClCompile Include="link.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="queues.cpp" />
+    <ClCompile Include="service.cpp" />
     <ClCompile Include="td.cpp" />
     <ClCompile Include="tk.cpp" />
     <ClCompile Include="tt.cpp" />
@@ -138,6 +139,7 @@
     <ClInclude Include="config.h" />
     <ClInclude Include="link.h" />
     <ClInclude Include="queues.h" />
+    <ClInclude Include="service.h" />
     <ClInclude Include="td.h" />
     <ClInclude Include="tk.h" />
     <ClInclude Include="tt.h" />

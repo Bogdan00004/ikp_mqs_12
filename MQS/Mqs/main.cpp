@@ -1,76 +1,40 @@
-// main.cpp servisa - pokretanje i gasenje.
-// Svaki modul sa nitima ima isti oblik (start, wake, handles, destroy), pa main
-// sve pokrece i gasi na isti nacin.
+// main.cpp servisa - argumenti, cekanje na kraj i gasenje
 #include <stdio.h>
-#include "buffer_pool.h"
-#include "clients.h"
+#include <stdlib.h>
 #include "config.h"
-#include "net.h"
-#include "ring_buffer.h"
+#include "service.h"
 #include "tk.h"
-#include "workers.h"
 
-ServiceConfig  g_cfg = {};
-volatile LONG  g_shutdown = 0;
-Ring* g_rq = NULL, * g_po = NULL, * g_jobs = NULL;
+constexpr DWORD CLOSE_WAIT_MS = 4000;       // Windows prekida proces nekoliko sekundi posle zatvaranja prozora
 
-constexpr int MAX_WAIT_HANDLES = 64;
+static HANDLE s_stop = NULL;                // trazeno je gasenje: Enter, Ctrl+C ili zatvaranje prozora
+static HANDLE s_done = NULL;                // gasenje je zavrseno
 
-static bool start_service()
+static BOOL WINAPI on_console_event(DWORD type)
 {
-    if (!net_init()) {
-        fprintf(stderr, "WinSock se nije pokrenuo.\n");
-        return false;
+    switch (type) {
+    case CTRL_C_EVENT:
+    case CTRL_BREAK_EVENT:
+        SetEvent(s_stop);
+        return TRUE;
+    case CTRL_CLOSE_EVENT:
+        SetEvent(s_stop);
+        WaitForSingleObject(s_done, CLOSE_WAIT_MS);
+        return TRUE;
     }
-    if (!pool_init(POOL_BLOCKS)) {
-        fprintf(stderr, "Nema memorije za pool blokova.\n");
-        return false;
-    }
-    g_rq = ring_create((int)sizeof(Request), RING_INITIAL, RING_MAX);
-    g_po = ring_create((int)sizeof(OutFrame), RING_INITIAL, RING_MAX);
-    g_jobs = ring_create((int)sizeof(Job), RING_INITIAL, RING_MAX);
-    if (g_rq == NULL || g_po == NULL || g_jobs == NULL) {
-        fprintf(stderr, "Nema memorije za redove.\n");
-        return false;
-    }
-    if (!clients_init())
-        return false;
-    if (!tk_start()) {
-        fprintf(stderr, "Ne mogu da slusam procese na portu %d (port je zauzet?).\n", g_cfg.localPort);
-        return false;
-    }
-    return true;
+    return FALSE;
 }
 
-static void close_ring(Ring* r)
+// Cita se direktno sa ulaza (ne preko stdio), da proces moze da zavrsi i dok ova nit ceka.
+// Kraj ulaza (EOF, zatvoren pipe) ne gasi servis.
+static DWORD WINAPI wait_for_enter(LPVOID)
 {
-    if (r != NULL)
-        ring_close(r);
-}
-
-// Moze da se pozove i kad pokretanje nije uspelo do kraja.
-static void stop_service()
-{
-    InterlockedExchange(&g_shutdown, 1);
-    clients_shutdown_all();
-    close_ring(g_rq);
-    close_ring(g_po);
-    close_ring(g_jobs);
-    tk_wake();
-
-    HANDLE handles[MAX_WAIT_HANDLES] = {};
-    int count = tk_handles(handles, MAX_WAIT_HANDLES);
-    if (count > 0)
-        WaitForMultipleObjects((DWORD)count, handles, TRUE, INFINITE);
-
-    tk_destroy();
-    clients_destroy();
-    ring_destroy(g_rq, request_drop);
-    ring_destroy(g_po, NULL);
-    ring_destroy(g_jobs, job_drop);
-    g_rq = g_po = g_jobs = NULL;
-    pool_destroy();
-    net_cleanup();
+    HANDLE in = GetStdHandle(STD_INPUT_HANDLE);
+    char c = 0;
+    DWORD got = 0;
+    if (in != NULL && in != INVALID_HANDLE_VALUE && ReadFile(in, &c, 1, &got, NULL) && got > 0)
+        SetEvent(s_stop);
+    return 0;
 }
 
 int main(int argc, char** argv)
@@ -81,16 +45,41 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    int poolBlocks = 0;
+    if (!config_pool_blocks(getenv("MQS_POOL_BLOCKS"), &poolBlocks)) {
+        fprintf(stderr, "Greska: MQS_POOL_BLOCKS mora biti ceo broj od 1 do %d\n", MAX_POOL_BLOCKS);
+        config_free(&g_cfg);
+        return 1;
+    }
+
+    s_stop = CreateEvent(NULL, TRUE, FALSE, NULL);
+    s_done = CreateEvent(NULL, TRUE, FALSE, NULL);
+    if (s_stop == NULL || s_done == NULL) {
+        fprintf(stderr, "Greska: ne mogu da napravim dogadjaje za gasenje\n");
+        config_free(&g_cfg);
+        return 1;
+    }
+    SetConsoleCtrlHandler(on_console_event, TRUE);
+
     int exitCode = 0;
-    if (start_service()) {
-        printf("Servis %d slusa procese na portu %d. Enter za kraj.\n", g_cfg.serviceId, tk_local_port());
-        getchar();
+    if (service_start(poolBlocks, &error)) {
+        printf("Servis %d slusa procese na portu %d. Enter ili Ctrl+C za kraj.\n", g_cfg.serviceId, tk_local_port());
+        HANDLE reader = CreateThread(NULL, 0, wait_for_enter, NULL, 0, NULL);
+        if (reader != NULL)
+            CloseHandle(reader);
+        WaitForSingleObject(s_stop, INFINITE);
+        printf("Gasenje servisa...\n");
     }
     else {
+        fprintf(stderr, "Greska: %s\n", error);
         exitCode = 1;
     }
 
-    stop_service();
+    if (!service_stop()) {
+        fprintf(stderr, "Greska: niti se nisu zavrsile na vreme\n");
+        exitCode = 1;
+    }
+    SetEvent(s_done);
     config_free(&g_cfg);
     return exitCode;
 }

@@ -33,8 +33,7 @@ struct ServiceConfig {
 
 struct Ring;
 
-// Definisani su u Mqs/main.cpp. Koristi ih samo projekat Mqs; testovi koji ih
-// trebaju (npr. test radnika trazi g_jobs) definisu ih sami.
+// Definisani su u Mqs/service.cpp. Koristi ih samo projekat Mqs (a testovi koji kompajliraju te fajlove).
 extern ServiceConfig g_cfg;
 extern volatile LONG g_shutdown;        // 1 = servis se gasi
 extern Ring* g_rq, * g_po, * g_jobs;      // RQ, PO i red poslova

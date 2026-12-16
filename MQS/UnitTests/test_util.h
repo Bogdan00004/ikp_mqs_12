@@ -19,5 +19,4 @@ void test_tk();
 void test_net();
 void test_client();
 void test_workers();
-void test_config();
-void test_tk();
+void test_service();
