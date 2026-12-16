@@ -12,9 +12,11 @@ int main()
     RUN(test_pool);
     RUN(test_ring);
     RUN(test_hashmap);
+    RUN(test_config);
     RUN(test_net);
     RUN(test_client);
     RUN(test_workers);
+    RUN(test_tk);
 
     printf("Provera: %d, neuspelo: %d\n", g_checks, g_failed);
     return g_failed == 0 ? 0 : 1;

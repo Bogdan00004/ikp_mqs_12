@@ -71,7 +71,7 @@ static bool wait_pool(int target, int ms)
 
 constexpr int MAX_FAKE_CLIENTS = 4;
 
-struct Client {
+struct FakeClient {
     int              connId;
     SOCKET           sock;
     volatile LONG    refs;             // 1 = tabela
@@ -79,7 +79,7 @@ struct Client {
     bool             used;
 };
 
-static Client           g_table[MAX_FAKE_CLIENTS];
+static FakeClient       g_table[MAX_FAKE_CLIENTS];
 static CRITICAL_SECTION g_tableCs;
 static volatile LONG    g_acquireCalls;    // svi pozivi, i oni koji vrate NULL
 static volatile LONG    g_acquired;
@@ -91,7 +91,7 @@ static volatile LONG    g_gated;           // koliko ih trenutno ceka na g_gate
 static Client* fake_acquire(int connId)
 {
     InterlockedIncrement(&g_acquireCalls);
-    Client* found = NULL;
+    FakeClient* found = NULL;
     EnterCriticalSection(&g_tableCs);
     for (int i = 0; i < MAX_FAKE_CLIENTS; ++i) {
         if (g_table[i].used && g_table[i].connId == connId) {
@@ -102,32 +102,34 @@ static Client* fake_acquire(int connId)
     LeaveCriticalSection(&g_tableCs);
     if (found != NULL)
         InterlockedIncrement(&g_acquired);
-    return found;
+    return (Client*)found;
 }
 
 static void fake_release(Client* c)
 {
-    InterlockedDecrement(&c->refs);
+    FakeClient* f = (FakeClient*)c;
+    InterlockedDecrement(&f->refs);
     InterlockedIncrement(&g_released);
 }
 
 static bool fake_send(Client* c, uint32_t type, const void* body, uint32_t bodyLen,
     const void* data, uint32_t dataLen)
 {
+    FakeClient* f = (FakeClient*)c;
     InterlockedIncrement(&g_sendCalls);
     if (g_gate != NULL) {
         InterlockedIncrement(&g_gated);
         WaitForSingleObject(g_gate, INFINITE);
     }
-    EnterCriticalSection(&c->sendCs);
-    bool ok = frame_send(c->sock, type, body, bodyLen, data, dataLen);
-    LeaveCriticalSection(&c->sendCs);
+    EnterCriticalSection(&f->sendCs);
+    bool ok = frame_send(f->sock, type, body, bodyLen, data, dataLen);
+    LeaveCriticalSection(&f->sendCs);
     return ok;
 }
 
 static void table_add(int connId, SOCKET s)
 {
-    Client* c = &g_table[connId - 1];
+    FakeClient* c = &g_table[connId - 1];
     c->connId = connId;
     c->sock = s;
     c->refs = 1;
@@ -139,7 +141,7 @@ static void table_add(int connId, SOCKET s)
 
 static void table_remove(int connId)
 {
-    Client* c = &g_table[connId - 1];
+    FakeClient* c = &g_table[connId - 1];
     EnterCriticalSection(&g_tableCs);
     bool wasUsed = c->used;
     c->used = false;
@@ -246,7 +248,7 @@ static WorkerDeps fake_deps()
 static void fake_reset()
 {
     for (int i = 0; i < MAX_FAKE_CLIENTS; ++i)
-        memset(&g_table[i], 0, sizeof(Client));
+        memset(&g_table[i], 0, sizeof(FakeClient));
     g_acquireCalls = g_acquired = g_released = g_sendCalls = 0;
     g_gate = NULL;
     g_gated = 0;

@@ -124,6 +124,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="clients.cpp" />
+    <ClCompile Include="config.cpp" />
     <ClCompile Include="link.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="queues.cpp" />
@@ -134,6 +135,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="clients.h" />
+    <ClInclude Include="config.h" />
     <ClInclude Include="link.h" />
     <ClInclude Include="queues.h" />
     <ClInclude Include="td.h" />
