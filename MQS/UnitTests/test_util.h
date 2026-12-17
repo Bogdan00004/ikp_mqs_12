@@ -14,6 +14,7 @@ extern int g_failed;
 void test_pool();
 void test_ring();
 void test_hashmap();
+void test_deadline();
 void test_config();
 void test_tk();
 void test_net();

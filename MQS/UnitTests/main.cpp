@@ -12,6 +12,7 @@ int main()
     RUN(test_pool);
     RUN(test_ring);
     RUN(test_hashmap);
+    RUN(test_deadline);
     RUN(test_config);
     RUN(test_net);
     RUN(test_client);

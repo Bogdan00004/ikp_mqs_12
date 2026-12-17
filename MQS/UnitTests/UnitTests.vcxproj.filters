@@ -36,6 +36,9 @@
     <ClCompile Include="..\Mqs\workers.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_deadline.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_hashmap.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -137,6 +137,7 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="test_client.cpp" />
     <ClCompile Include="test_config.cpp" />
+    <ClCompile Include="test_deadline.cpp" />
     <ClCompile Include="test_hashmap.cpp" />
     <ClCompile Include="test_net.cpp" />
     <ClCompile Include="test_pool.cpp" />
