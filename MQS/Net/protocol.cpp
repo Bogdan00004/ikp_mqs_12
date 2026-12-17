@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-// ---------------------------------------------------------------- osnova
+//  osnova
 
 uint32_t frame_max_length(uint32_t type)
 {
@@ -101,7 +101,7 @@ static bool read_content(SOCKET s, uint32_t size, MsgBlock** block)
     return true;
 }
 
-// ---------------------------------------------------------------- proces -> servis
+//  proces -> servis
 
 bool proto_send_subscribe(SOCKET s, int queueId)
 {
@@ -197,7 +197,7 @@ bool proto_read_confirm(SOCKET s, uint32_t len, int* queueId, int* messageId)
     return true;
 }
 
-// ---------------------------------------------------------------- servis -> proces
+//  servis -> proces
 
 bool proto_send_result(SOCKET s, int reqType, int queueId, int messageId, int code)
 {
@@ -372,7 +372,7 @@ void proto_free_dead_part(DeadPart* p)
     p->count = 0;
 }
 
-// ---------------------------------------------------------------- servis <-> servis
+//  servis <-> servis
 
 bool proto_send_hello(SOCKET s, int serviceId, const int* queueIds, int count)
 {

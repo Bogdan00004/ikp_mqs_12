@@ -1,10 +1,7 @@
-// TestApp - probna aplikacija koja koristi MqsClient 
-#include <stdio.h>
-#include "common.h"
-#include "mqs_client.h"
+// TestApp - probna aplikacija koja koristi MqsClient
+#include "testapp.h"
 
-int main()
+int main(int argc, char** argv)
 {
-    printf("TestApp kostur: aplikacija jos nije implementirana.\n");
-    return 0;
+    return testapp_run(argc, argv);
 }

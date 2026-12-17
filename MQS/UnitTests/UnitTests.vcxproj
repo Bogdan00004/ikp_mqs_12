@@ -132,6 +132,8 @@
     <ClCompile Include="..\Mqs\tk.cpp" />
     <ClCompile Include="..\Mqs\tt.cpp" />
     <ClCompile Include="..\Mqs\workers.cpp" />
+    <ClCompile Include="..\StressTest\stress_stats.cpp" />
+    <ClCompile Include="..\TestApp\testapp.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="test_client.cpp" />
     <ClCompile Include="test_config.cpp" />
@@ -140,6 +142,8 @@
     <ClCompile Include="test_pool.cpp" />
     <ClCompile Include="test_ring.cpp" />
     <ClCompile Include="test_service.cpp" />
+    <ClCompile Include="test_stress.cpp" />
+    <ClCompile Include="test_testapp.cpp" />
     <ClCompile Include="test_tk.cpp" />
     <ClCompile Include="test_workers.cpp" />
   </ItemGroup>

@@ -1,11 +1,13 @@
-// StressTest - dva stres testa 
+// StressTest - stress testovi servisa; prvi argument bira test
 #include <stdio.h>
-#include "common.h"
-#include "mqs_client.h"
+#include <string.h>
+#include "stress1.h"
 
 int main(int argc, char** argv)
 {
-    (void)argc; (void)argv;
-    printf("StressTest kostur: testovi jos nisu implementirani.\n");
-    return 0;
+    if (argc >= 2 && strcmp(argv[1], "stress1") == 0)
+        return stress1_run(argc - 1, argv + 1);
+
+    fprintf(stderr, "Upotreba: StressTest stress1 [opcije]\n");
+    return 1;
 }

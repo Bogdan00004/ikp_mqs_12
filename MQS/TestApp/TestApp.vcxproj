@@ -124,6 +124,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="testapp.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MqsClient\MqsClient.vcxproj">
@@ -135,6 +136,9 @@
     <ProjectReference Include="..\Structures\Structures.vcxproj">
       <Project>{0f7201fb-bc74-4b68-91ad-60905127f88f}</Project>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="testapp.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

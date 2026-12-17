@@ -18,6 +18,8 @@ int main()
     RUN(test_workers);
     RUN(test_tk);
     RUN(test_service);
+    RUN(test_testapp);
+    RUN(test_stress);
 
     printf("Provera: %d, neuspelo: %d\n", g_checks, g_failed);
     return g_failed == 0 ? 0 : 1;
