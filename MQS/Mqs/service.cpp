@@ -7,6 +7,7 @@
 #include "link.h"
 #include "net.h"
 #include "queues.h"
+#include "remote_queues.h"
 #include "ring_buffer.h"
 #include "td.h"
 #include "tk.h"
@@ -76,6 +77,10 @@ bool service_start(int poolBlocks, const char** error)
         return fail(error, "WinSock se nije pokrenuo");
     if (!pool_init(poolBlocks))
         return fail(error, "nema memorije za pool blokova");
+    if (!queues_init(g_cfg.queueIds, g_cfg.queueCount))
+        return fail(error, "lokalni redovi nisu napravljeni (nema memorije ili se ID ponavlja)");
+    if (!remote_init())
+        return fail(error, "nema memorije za spisak udaljenih redova");
 
     g_rq = ring_create((int)sizeof(Request), RING_INITIAL, RING_MAX);
     g_po = ring_create((int)sizeof(OutFrame), RING_INITIAL, RING_MAX);
@@ -142,6 +147,8 @@ bool service_stop()
     ring_destroy(g_po, outframe_drop);
     ring_destroy(g_jobs, job_drop);
     g_rq = g_po = g_jobs = NULL;
+    queues_destroy();
+    remote_destroy();
     pool_destroy();
     net_cleanup();
     return true;

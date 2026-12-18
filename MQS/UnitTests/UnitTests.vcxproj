@@ -129,6 +129,7 @@
     <ClCompile Include="..\Mqs\dlq.cpp" />
     <ClCompile Include="..\Mqs\pending.cpp" />
     <ClCompile Include="..\Mqs\queues.cpp" />
+    <ClCompile Include="..\Mqs\remote_queues.cpp" />
     <ClCompile Include="..\Mqs\service.cpp" />
     <ClCompile Include="..\Mqs\td.cpp" />
     <ClCompile Include="..\Mqs\tk.cpp" />
@@ -145,6 +146,7 @@
     <ClCompile Include="test_dlq.cpp" />
     <ClCompile Include="test_pending.cpp" />
     <ClCompile Include="test_pool.cpp" />
+    <ClCompile Include="test_queues.cpp" />
     <ClCompile Include="test_ring.cpp" />
     <ClCompile Include="test_service.cpp" />
     <ClCompile Include="test_stress.cpp" />

@@ -130,6 +130,7 @@
     <ClCompile Include="dlq.cpp" />
     <ClCompile Include="pending.cpp" />
     <ClCompile Include="queues.cpp" />
+    <ClCompile Include="remote_queues.cpp" />
     <ClCompile Include="service.cpp" />
     <ClCompile Include="td.cpp" />
     <ClCompile Include="tk.cpp" />
@@ -143,6 +144,7 @@
     <ClInclude Include="dlq.h" />
     <ClInclude Include="pending.h" />
     <ClInclude Include="queues.h" />
+    <ClInclude Include="remote_queues.h" />
     <ClInclude Include="service.h" />
     <ClInclude Include="td.h" />
     <ClInclude Include="tk.h" />

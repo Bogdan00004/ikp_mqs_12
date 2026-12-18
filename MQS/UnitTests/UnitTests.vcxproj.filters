@@ -27,6 +27,9 @@
     <ClCompile Include="test_dlq.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_queues.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_pending.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -76,6 +79,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\Mqs\queues.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Mqs\remote_queues.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\Mqs\service.cpp">
