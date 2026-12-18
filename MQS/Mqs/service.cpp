@@ -4,8 +4,10 @@
 #include "service.h"
 #include "buffer_pool.h"
 #include "clients.h"
+#include "dlq.h"
 #include "link.h"
 #include "net.h"
+#include "pending.h"
 #include "queues.h"
 #include "remote_queues.h"
 #include "ring_buffer.h"
@@ -35,6 +37,16 @@ static void outframe_drop(void* item)
     OutFrame* f = (OutFrame*)item;
     if (f->type == OUT_MSG && f->block != NULL)
         block_release(f->block);
+}
+
+// DLQ ne prima poruke procesa koji se odjavio.
+static bool client_exists(int connId)
+{
+    Client* c = clients_acquire(connId);
+    if (c == NULL)
+        return false;
+    clients_release(c);
+    return true;
 }
 
 static WorkerDeps worker_deps()
@@ -81,6 +93,10 @@ bool service_start(int poolBlocks, const char** error)
         return fail(error, "lokalni redovi nisu napravljeni (nema memorije ili se ID ponavlja)");
     if (!remote_init())
         return fail(error, "nema memorije za spisak udaljenih redova");
+    if (!pending_init())
+        return fail(error, "nema memorije za poruke koje cekaju potvrdu");
+    if (!dlq_init(client_exists))
+        return fail(error, "nema memorije za neisporucene poruke");
 
     g_rq = ring_create((int)sizeof(Request), RING_INITIAL, RING_MAX);
     g_po = ring_create((int)sizeof(OutFrame), RING_INITIAL, RING_MAX);
@@ -147,6 +163,8 @@ bool service_stop()
     ring_destroy(g_po, outframe_drop);
     ring_destroy(g_jobs, job_drop);
     g_rq = g_po = g_jobs = NULL;
+    pending_destroy();
+    dlq_destroy();
     queues_destroy();
     remote_destroy();
     pool_destroy();

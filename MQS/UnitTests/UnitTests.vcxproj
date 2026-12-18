@@ -150,6 +150,7 @@
     <ClCompile Include="test_ring.cpp" />
     <ClCompile Include="test_service.cpp" />
     <ClCompile Include="test_stress.cpp" />
+    <ClCompile Include="test_td.cpp" />
     <ClCompile Include="test_testapp.cpp" />
     <ClCompile Include="test_tk.cpp" />
     <ClCompile Include="test_workers.cpp" />

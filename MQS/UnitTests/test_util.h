@@ -24,5 +24,6 @@ void test_net();
 void test_client();
 void test_workers();
 void test_service();
+void test_td();
 void test_testapp();
 void test_stress();

@@ -93,6 +93,16 @@ static bool nothing_running()
     return tk_local_port() == -1 && g_rq == NULL && g_po == NULL && g_jobs == NULL && client_count() == 0;
 }
 
+// Odgovori poslati pre gasenja mogu jos da stoje na vezi; posle njih veza mora da bude zatvorena.
+static bool closed_after_replies(SOCKET s, int ms)
+{
+    char buf[512] = {};
+    while (net_wait_readable(s, ms) == 1)
+        if (recv(s, buf, sizeof(buf), 0) <= 0)
+            return true;
+    return false;
+}
+
 // Jedan pun krug. Na parnim krugovima ostaje povezan proces sa zahtevima u redu zahteva.
 static bool run_cycle(int i)
 {
@@ -111,8 +121,7 @@ static bool run_cycle(int i)
 
     ok = service_stop() && ok;
     if (c != INVALID_SOCKET) {                 // servis je zatvorio vezu
-        FrameHeader h = {};
-        ok = net_wait_readable(c, 2000) == 1 && !frame_read_header(c, &h) && ok;
+        ok = closed_after_replies(c, 2000) && ok;
         closesocket(c);
     }
     return nothing_running() && ok;
