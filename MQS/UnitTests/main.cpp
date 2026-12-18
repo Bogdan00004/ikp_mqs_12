@@ -14,6 +14,7 @@ int main()
     RUN(test_hashmap);
     RUN(test_deadline);
     RUN(test_pending);
+    RUN(test_dlq);
     RUN(test_config);
     RUN(test_net);
     RUN(test_client);

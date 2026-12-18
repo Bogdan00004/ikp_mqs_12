@@ -126,6 +126,7 @@
     <ClCompile Include="..\Mqs\clients.cpp" />
     <ClCompile Include="..\Mqs\config.cpp" />
     <ClCompile Include="..\Mqs\link.cpp" />
+    <ClCompile Include="..\Mqs\dlq.cpp" />
     <ClCompile Include="..\Mqs\pending.cpp" />
     <ClCompile Include="..\Mqs\queues.cpp" />
     <ClCompile Include="..\Mqs\service.cpp" />
@@ -141,6 +142,7 @@
     <ClCompile Include="test_deadline.cpp" />
     <ClCompile Include="test_hashmap.cpp" />
     <ClCompile Include="test_net.cpp" />
+    <ClCompile Include="test_dlq.cpp" />
     <ClCompile Include="test_pending.cpp" />
     <ClCompile Include="test_pool.cpp" />
     <ClCompile Include="test_ring.cpp" />

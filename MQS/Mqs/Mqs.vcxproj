@@ -127,6 +127,7 @@
     <ClCompile Include="config.cpp" />
     <ClCompile Include="link.cpp" />
     <ClCompile Include="main.cpp" />
+    <ClCompile Include="dlq.cpp" />
     <ClCompile Include="pending.cpp" />
     <ClCompile Include="queues.cpp" />
     <ClCompile Include="service.cpp" />
@@ -139,6 +140,7 @@
     <ClInclude Include="clients.h" />
     <ClInclude Include="config.h" />
     <ClInclude Include="link.h" />
+    <ClInclude Include="dlq.h" />
     <ClInclude Include="pending.h" />
     <ClInclude Include="queues.h" />
     <ClInclude Include="service.h" />

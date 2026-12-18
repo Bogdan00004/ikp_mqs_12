@@ -16,6 +16,7 @@ void test_ring();
 void test_hashmap();
 void test_deadline();
 void test_pending();
+void test_dlq();
 void test_config();
 void test_tk();
 void test_net();
