@@ -24,6 +24,9 @@
     <ClCompile Include="test_ring.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_pending.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_net.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -61,6 +64,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\Mqs\link.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\Mqs\pending.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\Mqs\queues.cpp">
