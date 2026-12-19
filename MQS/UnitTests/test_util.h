@@ -30,3 +30,4 @@ void test_td_remote();
 void test_link();
 void test_testapp();
 void test_stress();
+void test_stress2();

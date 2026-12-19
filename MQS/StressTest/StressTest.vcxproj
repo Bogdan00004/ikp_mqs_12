@@ -126,6 +126,8 @@
     <ClCompile Include="main.cpp" />
     <ClCompile Include="process.cpp" />
     <ClCompile Include="stress1.cpp" />
+    <ClCompile Include="stress2.cpp" />
+    <ClCompile Include="stress2_stats.cpp" />
     <ClCompile Include="stress_stats.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -142,6 +144,8 @@
   <ItemGroup>
     <ClInclude Include="process.h" />
     <ClInclude Include="stress1.h" />
+    <ClInclude Include="stress2.h" />
+    <ClInclude Include="stress2_stats.h" />
     <ClInclude Include="stress_stats.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

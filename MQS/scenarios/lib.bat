@@ -164,6 +164,17 @@ exit /b 1
 echo PASS %~1
 exit /b 0
 
+rem value: argumenti promenljiva, fajl i kljuc; upisuje vrednost iz "kljuc=vrednost", ili -1 ako je nema
+:value
+set "%~1=-1"
+set "_prev="
+for /f "usebackq delims=" %%l in ("%~2") do for %%t in (%%l) do call :value_token "%~1" "%~3" "%%t"
+exit /b 0
+:value_token
+if "%_prev%"=="%~2" set "%~1=%~3"
+set "_prev=%~3"
+exit /b 0
+
 rem check_value: argumenti naziv, stvarna vrednost i ocekivana vrednost
 :check_value
 if "%~2"=="%~3" goto check_value_ok

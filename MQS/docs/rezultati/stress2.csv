@@ -1,0 +1,5 @@
+varijanta,poruka,velicina_B,T_ms,ishod,ok,failed,dlq,ponovo,dlq_posle,slanje_ms,najbrzi_failed_ms,ukupno_ms,s1_private_pre_mb,s1_private_max_mb,s1_niti_pre,s1_niti_max,s1_handle_pre,s1_handle_max,s1_cpu_s,s2_private_pre_mb,s2_private_max_mb,s2_niti_pre,s2_niti_max,s2_handle_pre,s2_handle_max,s2_cpu_s
+lokalni_bez_pretplatnika,10000,1024,1000,PASS,10000,10010,10000,10,10000,1668.1,4000,10578,17.4,22.8,14,14,100,108,1.52,,,,,,,
+lokalni_ne_cita,10000,1024,1000,PASS,10000,10010,10000,10,10000,1823.8,3984,10813,17.4,22.8,14,14,102,109,1.92,,,,,,,
+udaljeni_bez_pretplatnika,10000,1024,1000,PASS,10000,10010,10000,10,10000,1754.3,4000,10734,17.5,20.5,14,14,100,111,3.92,17.5,19.9,15,15,102,102,1.06
+udaljeni_ne_cita,10000,1024,1000,PASS,10000,10010,10000,10,10000,1720.2,4000,10562,17.4,20.1,14,14,100,111,3.58,17.5,19.9,15,15,105,107,0.94

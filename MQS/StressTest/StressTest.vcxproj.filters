@@ -21,6 +21,12 @@
     <ClCompile Include="stress1.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="stress2.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="stress2_stats.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="stress_stats.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -30,6 +36,12 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stress1.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="stress2.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="stress2_stats.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="stress_stats.h">

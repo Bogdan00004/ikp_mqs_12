@@ -28,6 +28,7 @@ int main()
     RUN(test_link);
     RUN(test_testapp);
     RUN(test_stress);
+    RUN(test_stress2);
 
     printf("Provera: %d, neuspelo: %d\n", g_checks, g_failed);
     return g_failed == 0 ? 0 : 1;
