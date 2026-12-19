@@ -66,6 +66,9 @@
     <ClCompile Include="..\Mqs\tk.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="test_link.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="test_td.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

@@ -24,11 +24,17 @@ set /a "_p=%~1+1"
 ping -n %_p% 127.0.0.1 >nul
 exit /b 0
 
-rem start_service: argumenti port i idRedova; servis 1 bez drugog servisa, port veze je port+1000
+rem start_service: argumenti port i idRedova; podrazumevano servis 1 bez drugog servisa, port veze je port+1000
+rem Za dva servisa: MQS_ID je ID servisa, MQS_LINK_PORT port veze, MQS_PEER adresa drugog servisa
 rem T u milisekundama je MQS_T_MS, podrazumevano 5000
 :start_service
 set "PORT=%~1"
 set /a "LINKPORT=PORT+1000"
+if defined MQS_LINK_PORT set "LINKPORT=%MQS_LINK_PORT%"
+set "SVC_ID=1"
+if defined MQS_ID set "SVC_ID=%MQS_ID%"
+set "PEER=-"
+if defined MQS_PEER set "PEER=%MQS_PEER%"
 shift
 set "QUEUES="
 :start_next
@@ -39,7 +45,7 @@ goto start_next
 :start_go
 set "T_MS=5000"
 if defined MQS_T_MS set "T_MS=%MQS_T_MS%"
-set "MQS_ARGS=1 %T_MS% %PORT% %LINKPORT% -%QUEUES%"
+set "MQS_ARGS=%SVC_ID% %T_MS% %PORT% %LINKPORT% %PEER%%QUEUES%"
 del "%WORK%\stop_%PORT%.flag" "%WORK%\mqs_%PORT%.log" "%WORK%\mqs_%PORT%.exit" >nul 2>&1
 start "" /b cmd /c ""%SCN_DIR%runservice.bat" "%WORK%\stop_%PORT%.flag" "%WORK%\mqs_%PORT%.log" "%WORK%\mqs_%PORT%.exit""
 call :wait_listen %PORT%
@@ -138,6 +144,25 @@ exit /b 0
 echo FAIL %~1: u %~2 nema %3
 set /a FAILS+=1
 exit /b 1
+
+rem wait_log: argumenti naziv, fajl, tekst, broj redova sa tekstom i najvise sekundi; ceka da se pojave
+:wait_log
+set /a "_n=0"
+:wait_log_loop
+set /a "_c=0"
+for /f "delims=" %%c in ('findstr /C:%3 "%~2"') do set /a "_c+=1"
+if %_c% GEQ %~4 goto wait_log_ok
+set /a "_n+=1"
+if %_n% GEQ %~5 goto wait_log_fail
+ping -n 2 127.0.0.1 >nul
+goto wait_log_loop
+:wait_log_fail
+echo FAIL %~1: u %~2 nema %3 (%~4 puta)
+set /a FAILS+=1
+exit /b 1
+:wait_log_ok
+echo PASS %~1
+exit /b 0
 
 rem check_value: argumenti naziv, stvarna vrednost i ocekivana vrednost
 :check_value

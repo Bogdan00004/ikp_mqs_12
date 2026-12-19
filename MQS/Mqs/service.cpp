@@ -113,7 +113,7 @@ bool service_start(int poolBlocks, const char** error)
     if (!tt_start())
         return fail(error, "nit TT se nije pokrenula");
     if (!link_start())
-        return fail(error, "veza izmedju servisa se nije pokrenula");
+        return fail(error, "veza izmedju servisa se nije pokrenula (port veze je zauzet?)");
     if (!tk_start())
         return fail(error, "ne mogu da slusam procese na zadatom portu (zauzet je?)");
     return true;

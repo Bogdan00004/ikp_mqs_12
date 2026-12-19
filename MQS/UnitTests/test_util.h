@@ -26,5 +26,6 @@ void test_workers();
 void test_service();
 void test_td();
 void test_tt();
+void test_link();
 void test_testapp();
 void test_stress();
