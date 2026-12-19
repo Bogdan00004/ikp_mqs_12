@@ -104,6 +104,42 @@ static void on_notify(int queueId, int messageId, int status)
     } while (InterlockedCompareExchange(&s_minLatency, latency, current) != current);
 }
 
+// Ceka dok broj obavestenja ne dostigne want ili ne istekne waitMs.
+static void wait_notifies(int want, int waitMs)
+{
+    DWORD waitStart = GetTickCount();
+    while (InterlockedExchangeAdd(&s_delivered, 0) + InterlockedExchangeAdd(&s_failed, 0) < want &&
+        GetTickCount() - waitStart < (DWORD)waitMs)
+        Sleep(10);
+    Sleep(GRACE_MS);                               // obavestenje viska ne sme da promakne
+}
+
+// Broj poruka u DLQ-u reda; -1 kad servis odbije zahtev. Prvih resendMax poruka se salje ponovo.
+static int read_dead(const SenderArgs& a, SenderReport* out, int resendMax)
+{
+    MqsDeadLetter* letters = NULL;
+    int count = 0;
+    int code = GetDeadLetters(a.queueId, &letters, &count);
+    if (resendMax < 0)
+        out->deadCode = code;
+    if (code != R_OK)
+        return -1;
+    for (int i = 0; i < count; ++i) {
+        if (resendMax < 0 && !testapp_check((const char*)letters[i].data, letters[i].messageId, letters[i].size))
+            ++out->deadCorrupted;
+        int idx = letters[i].messageId - a.firstId;
+        if (i < resendMax && idx >= 0 && idx < a.count) {
+            InterlockedExchange(&s_notifySeen[idx], 0);   // novo obavestenje za istu poruku je ocekivano
+            if (Resend(a.queueId, letters[i].messageId) == R_OK)
+                ++out->resendOk;
+            else
+                InterlockedExchange(&s_notifySeen[idx], 1);
+        }
+    }
+    MqsFreeDeadLetters(letters, count);
+    return count;
+}
+
 static void tally(SenderReport* r, int code)
 {
     if (code >= 0 && code < RESULT_CODES)
@@ -178,12 +214,18 @@ bool testapp_send(const SenderArgs& a, SenderReport* out)
     }
     out->lastSendUs = now_us();
 
-    if (a.needAck) {
-        DWORD waitStart = GetTickCount();
-        while (InterlockedExchangeAdd(&s_delivered, 0) + InterlockedExchangeAdd(&s_failed, 0) < out->expectedNotify &&
-            GetTickCount() - waitStart < (DWORD)a.waitMs)
-            Sleep(10);
-        Sleep(GRACE_MS);                           // obavestenje viska ne sme da promakne
+    if (a.needAck)
+        wait_notifies(out->expectedNotify, a.waitMs);
+
+    if (a.deadCheck) {
+        if (a.deadPauseMs > 0)
+            Sleep((DWORD)a.deadPauseMs);
+        out->deadCount = read_dead(a, out, -1);
+        if (a.deadResend > 0 && out->deadCount > 0) {
+            read_dead(a, out, a.deadResend);
+            wait_notifies(out->expectedNotify + out->resendOk, a.waitMs);
+        }
+        out->deadAfter = read_dead(a, out, 0);
     }
     out->elapsedMs = GetTickCount() - t0;
 
@@ -219,6 +261,12 @@ int testapp_format_sender_timing(const SenderReport& r, char* buf, int cap)
     return snprintf(buf, (size_t)cap,
         "MERENJE prvo_slanje_us=%lld poslednje_slanje_us=%lld poslednje_obavestenje_us=%lld ponovljeno=%d",
         r.firstSendUs, r.lastSendUs, r.lastNotifyUs, r.retries);
+}
+
+int testapp_format_sender_dead(const SenderReport& r, char* buf, int cap)
+{
+    return snprintf(buf, (size_t)cap, "DLQ kod=%s broj=%d ostecenih=%d ponovo_ok=%d posle=%d",
+        testapp_code_name(r.deadCode), r.deadCount, r.deadCorrupted, r.resendOk, r.deadAfter);
 }
 
 //  receiver
@@ -428,6 +476,7 @@ static int usage()
     fprintf(stderr,
         "Upotreba:\n"
         "  TestApp sender <port> <queueId> <broj> <velicina> <needAck 0|1> [prviMessageId] [cekanje=<ms>] [ponovo=<broj>] [pritisak=<ms>]\n"
+        "         [dlq=<brojPonovnih>] [pauza=<ms>]\n"
         "  TestApp receiver <port> <queueId> [blok] [ocekivano=<broj>] [mirovanje=<s>] [ukupno=<s>] [kasni=<ms>]\n"
         "  TestApp dead <port> <queueId>\n"
         "  TestApp resend <port> <queueId> <messageId>\n");
@@ -462,6 +511,8 @@ static int run_sender(int argc, char** argv)
         const char* wait = option_value(argv[i], "cekanje");
         const char* repeat = option_value(argv[i], "ponovo");
         const char* retry = option_value(argv[i], "pritisak");
+        const char* dead = option_value(argv[i], "dlq");
+        const char* pause = option_value(argv[i], "pauza");
         if (wait != NULL) {
             if (!parse_int(wait, 0, 3600000, &a.waitMs))
                 return usage();
@@ -472,6 +523,15 @@ static int run_sender(int argc, char** argv)
         }
         else if (retry != NULL) {
             if (!parse_int(retry, 0, 60000, &a.retryMs))
+                return usage();
+        }
+        else if (dead != NULL) {
+            if (!parse_int(dead, 0, a.count, &a.deadResend))
+                return usage();
+            a.deadCheck = true;
+        }
+        else if (pause != NULL) {
+            if (!parse_int(pause, 0, 3600000, &a.deadPauseMs))
                 return usage();
         }
         else if (!firstGiven && parse_int(argv[i], 0, 2147483647, &a.firstId)) {
@@ -494,6 +554,10 @@ static int run_sender(int argc, char** argv)
     print_line(line);
     testapp_format_sender_timing(r, line, sizeof(line));
     print_line(line);
+    if (a.deadCheck) {
+        testapp_format_sender_dead(r, line, sizeof(line));
+        print_line(line);
+    }
     return 0;
 }
 

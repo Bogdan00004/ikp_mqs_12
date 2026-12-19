@@ -25,6 +25,9 @@ struct SenderArgs {
     int  waitMs;                   // koliko se posle slanja ceka na obavestenja
     int  repeatCount;              // koliko se prvih poruka posalje jos jednom (isti messageId)
     int  retryMs;                  // > 0: kad je pool pun (R_NO_BUFFER) poruka se ponavlja posle toliko ms
+    bool deadCheck;                // posle obavestenja cita svoj DLQ i ponovo salje deadResend poruka iz njega
+    int  deadResend;               // koliko prvih poruka iz DLQ-a se salje ponovo (Resend)
+    int  deadPauseMs;              // pauza pre citanja DLQ-a
 };
 
 struct SenderReport {
@@ -45,12 +48,18 @@ struct SenderReport {
     long long firstSendUs;         // trenutak pre prvog SendMessage (mikrosekunde, isti sat u svim procesima)
     long long lastSendUs;          // trenutak posle poslednjeg SendMessage
     long long lastNotifyUs;        // trenutak poslednjeg ocekivanog obavestenja; 0 ako ga nije bilo
+    int   deadCode;                // deadCheck: kod prvog GetDeadLetters
+    int   deadCount;               // broj poruka u DLQ-u posle obavestenja
+    int   deadCorrupted;           // poruke iz DLQ-a ciji sadrzaj ne odgovara
+    int   resendOk;                // Resend koji je vratio R_OK
+    int   deadAfter;               // broj poruka u DLQ-u posle ponovnih slanja i njihovih obavestenja
 };
 
 // false: nema veze sa servisom.
 bool testapp_send(const SenderArgs& args, SenderReport* out);
 int  testapp_format_sender(const SenderReport& r, char* buf, int cap);
 int  testapp_format_sender_timing(const SenderReport& r, char* buf, int cap);
+int  testapp_format_sender_dead(const SenderReport& r, char* buf, int cap);
 
 //  receiver
 

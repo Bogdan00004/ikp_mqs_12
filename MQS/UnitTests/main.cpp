@@ -23,6 +23,7 @@ int main()
     RUN(test_tk);
     RUN(test_service);
     RUN(test_td);
+    RUN(test_tt);
     RUN(test_testapp);
     RUN(test_stress);
 

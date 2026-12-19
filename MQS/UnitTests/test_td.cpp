@@ -1,6 +1,7 @@
-// test_td.cpp - obrada zahteva za lokalne redove (nit TD).
+// test_td.cpp - obrada zahteva za lokalne redove (nit TD) i rokovi potvrda (nit TT).
 // Servis je ceo i pravi, a procese zamenjuju obicne veze koje citaju okvire, pa test sam bira
-// kada stize potvrda prijema. Poruke u DLQ upisuje test, umesto isteka rokova.
+// kada stize potvrda prijema. U testovima za TD rok je dug, pa poruke u DLQ upisuje test;
+// u testovima za TT rok je kratak i poruke u DLQ stizu isticanjem rokova.
 #include <string.h>
 #include "common.h"
 #include "buffer_pool.h"
@@ -222,11 +223,11 @@ static bool settle(int (*value)(), int want)
     return true;
 }
 
-static void start()
+static void start(int T_ms = 60000)             // podrazumevano nijedan rok ne istice tokom testa
 {
     memset(&g_cfg, 0, sizeof(g_cfg));
     g_cfg.serviceId = 1;
-    g_cfg.T_ms = 60000;                        // nijedan rok ne istice tokom testa
+    g_cfg.T_ms = T_ms;
     g_cfg.queueIds = s_queues;
     g_cfg.queueCount = 2;
     const char* error = NULL;
@@ -451,6 +452,149 @@ static void test_resend_outside_queue()
     }
     CHECK(settle(pool_free_count, TEST_POOL));
     stop();
+}
+
+//  testovi za TT
+
+constexpr int T_TT = 100;
+constexpr int TT_SLACK_MS = 2000;               // koliko kasnije od 4*T sme da stigne FAILED
+constexpr int TT_MANY = 300;                    // vise od jednog paketa akcija TT-a
+constexpr int T_TT_MANY = 500;                  // duzi rok, da slanje svih poruka stane pre prvog isteka
+
+// Ceka obavestenje i meri koliko je proslo od t0.
+static bool notified_after(Conn* c, int queueId, int messageId, int status, DWORD t0, DWORD* ms)
+{
+    Event e = {};
+    bool ok = next_event(c, F_NOTIFY, MAX_SENDS * T_TT + TT_SLACK_MS, &e) && e.queueId == queueId &&
+        e.messageId == messageId && e.code == status;
+    *ms = GetTickCount() - t0;
+    return ok;
+}
+
+// Bez primaoca: posle 4 isteka roka FAILED, poruka je u DLQ, a Resend pokrece novi ciklus.
+static void test_tt_no_subscriber()
+{
+    start(T_TT);
+    DWORD t0 = GetTickCount();
+    CHECK(send_msg(&s_a, Q1, 1, true) == R_OK);
+    DWORD ms = 0;
+    CHECK(notified_after(&s_a, Q1, 1, N_FAILED, t0, &ms));
+    CHECK(ms + 20 >= (DWORD)(MAX_SENDS * T_TT));        // ne pre cetvrtog roka (tik sata je ~16 ms)
+    CHECK(pending_count() == 0);
+    CHECK(dlq_count() == 1);
+    int first = 0;
+    CHECK(dead_count(&s_a, Q1, &first) == 1 && first == 1);
+    CHECK(send_msg(&s_a, Q1, 1, true) == R_DUPLICATE);  // u DLQ je
+
+    // Resend: poruka se ponovo prati od prvog roka i ponovo zavrsi u DLQ.
+    t0 = GetTickCount();
+    CHECK(resend(&s_a, Q1, 1) == R_OK);
+    CHECK(dlq_count() == 0);
+    CHECK(notified_after(&s_a, Q1, 1, N_FAILED, t0, &ms));
+    CHECK(ms + 20 >= (DWORD)(MAX_SENDS * T_TT));
+    CHECK(settle(dlq_count, 1));
+
+    // Resend, pa primalac stize pre roka: DELIVERED, bez FAILED.
+    CHECK(resend(&s_a, Q1, 1) == R_OK);
+    CHECK(subscribe(&s_b, Q1) == R_OK);
+    CHECK(delivered(&s_b, Q1, 1));
+    CHECK(confirm(&s_b, Q1, 1));
+    CHECK(notified(&s_a, Q1, 1, N_DELIVERED));
+    Sleep(MAX_SENDS * T_TT + QUIET_MS);
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(pending_count() == 0 && dlq_count() == 0);
+    CHECK(settle(pool_free_count, TEST_POOL));
+    stop();
+}
+
+// Primalac potvrdi pre roka: DELIVERED i nista posle; primalac koji ne potvrdi: FAILED,
+// a kasna potvrda brise poruku iz DLQ bez novog obavestenja.
+static void test_tt_subscriber()
+{
+    start(T_TT);
+    CHECK(subscribe(&s_b, Q1) == R_OK);
+    CHECK(send_msg(&s_a, Q1, 1, true) == R_OK);
+    CHECK(delivered(&s_b, Q1, 1));
+    CHECK(confirm(&s_b, Q1, 1));
+    CHECK(notified(&s_a, Q1, 1, N_DELIVERED));
+    Sleep(MAX_SENDS * T_TT + QUIET_MS);
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(dlq_count() == 0);
+
+    DWORD t0 = GetTickCount();
+    CHECK(send_msg(&s_a, Q1, 2, true) == R_OK);
+    CHECK(delivered(&s_b, Q1, 2));                      // primalac je dobio, ali ne potvrdjuje
+    DWORD ms = 0;
+    CHECK(notified_after(&s_a, Q1, 2, N_FAILED, t0, &ms));
+    CHECK(settle(dlq_count, 1));
+    CHECK(confirm(&s_b, Q1, 2));
+    CHECK(settle(dlq_count, 0));
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(pending_count() == 0);
+    CHECK(settle(pool_free_count, TEST_POOL));
+    stop();
+}
+
+// Vise poruka nego sto TT obradi u jednom paketu: svaka dobije tacno jedno FAILED.
+static void test_tt_many()
+{
+    start(T_TT_MANY);
+    int sent = 0;
+    for (int i = 1; i <= TT_MANY; ++i)
+        sent += send_msg(&s_a, Q2, i, true) == R_OK;
+    CHECK(sent == TT_MANY);
+
+    static unsigned char seen[TT_MANY + 1];
+    memset(seen, 0, sizeof(seen));
+    int failed = 0, wrong = 0;
+    for (int i = 0; i < TT_MANY; ++i) {
+        Event e = {};
+        if (!next_event(&s_a, F_NOTIFY, MAX_SENDS * T_TT_MANY + TT_SLACK_MS, &e))
+            break;
+        if (e.queueId != Q2 || e.code != N_FAILED || e.messageId < 1 || e.messageId > TT_MANY || seen[e.messageId])
+            ++wrong;
+        else {
+            seen[e.messageId] = 1;
+            ++failed;
+        }
+    }
+    CHECK(failed == TT_MANY);
+    CHECK(wrong == 0);
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(pending_count() == 0);
+    CHECK(dlq_count() == TT_MANY);
+    int first = 0;
+    CHECK(dead_count(&s_a, Q2, &first) == DEAD_PART_SIZE && first == 1);   // prvi deo odgovora
+    close_conn(&s_a);                                   // odjava posiljaoca prazni DLQ
+    CHECK(settle(dlq_count, 0));
+    CHECK(settle(pool_free_count, TEST_POOL - TT_MANY)); // poruke su i dalje u redu
+    stop();
+}
+
+// Gasenje dok TT spava do dalekog roka i dok nema nijednog roka.
+static void test_tt_shutdown()
+{
+    start(600000);
+    CHECK(send_msg(&s_a, Q1, 1, true) == R_OK);
+    CHECK(pending_count() == 1);
+    DWORD t0 = GetTickCount();
+    stop();
+    CHECK(GetTickCount() - t0 < 2000);
+
+    start(T_TT);
+    t0 = GetTickCount();
+    stop();
+    CHECK(GetTickCount() - t0 < 2000);
+}
+
+void test_tt()
+{
+    CHECK(net_init());
+    test_tt_no_subscriber();
+    test_tt_subscriber();
+    test_tt_many();
+    test_tt_shutdown();
+    net_cleanup();
 }
 
 void test_td()

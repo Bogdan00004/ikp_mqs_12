@@ -25,6 +25,7 @@ ping -n %_p% 127.0.0.1 >nul
 exit /b 0
 
 rem start_service: argumenti port i idRedova; servis 1 bez drugog servisa, port veze je port+1000
+rem T u milisekundama je MQS_T_MS, podrazumevano 5000
 :start_service
 set "PORT=%~1"
 set /a "LINKPORT=PORT+1000"
@@ -36,7 +37,9 @@ set "QUEUES=%QUEUES% %~1"
 shift
 goto start_next
 :start_go
-set "MQS_ARGS=1 5000 %PORT% %LINKPORT% -%QUEUES%"
+set "T_MS=5000"
+if defined MQS_T_MS set "T_MS=%MQS_T_MS%"
+set "MQS_ARGS=1 %T_MS% %PORT% %LINKPORT% -%QUEUES%"
 del "%WORK%\stop_%PORT%.flag" "%WORK%\mqs_%PORT%.log" "%WORK%\mqs_%PORT%.exit" >nul 2>&1
 start "" /b cmd /c ""%SCN_DIR%runservice.bat" "%WORK%\stop_%PORT%.flag" "%WORK%\mqs_%PORT%.log" "%WORK%\mqs_%PORT%.exit""
 call :wait_listen %PORT%
