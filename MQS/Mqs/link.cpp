@@ -9,11 +9,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "buffer_pool.h"
+#include "dlq.h"
 #include "net.h"
 #include "pending.h"
 #include "protocol.h"
+#include "queues.h"
 #include "remote_queues.h"
 #include "ring_buffer.h"
+#include "workers.h"
 
 constexpr int CONNECT_TIMEOUT_MS = 1000;
 constexpr int IO_TIMEOUT_MS = 5000;          // pola okvira ili pun bafer ne smeju da zaglave TV i TS
@@ -37,6 +40,7 @@ static HANDLE s_ts = NULL;
 static HANDLE s_tv = NULL;
 static int    s_testDelayMs = 0;             // MQS_TEST_TS_DELAY_MS
 static int    s_lastReject = REJECT_NONE;    // isti razlog se ne ispisuje pri svakom pokusaju
+static int    s_connBase = 0;                // pomeraj ID-jeva veza na vezi izmedju servisa
 
 static bool shutting_down()
 {
@@ -58,7 +62,26 @@ bool link_is_up()
     return InterlockedCompareExchange(&s_link.up, 0, 0) != 0;
 }
 
+// Brojanje connId pocinje od 1 pri svakom pokretanju, a drugi servis pamti isporucene poruke
+// jos 4*T, pa bi posle naseg restarta novu poruku mogao da uzme za staru. Zato MSG nosi
+// connId + pomeraj iz vremena pokretanja, a ACK ga vraca i ovde se oduzima. Drugom servisu je
+// to samo oznaka posiljaoca. Pomeraj raste za 128 na svakih 100 ms i ponavlja se posle ~9 dana.
+static int conn_base()
+{
+    FILETIME ft = {};
+    GetSystemTimeAsFileTime(&ft);
+    ULONGLONG t = ((ULONGLONG)ft.dwHighDateTime << 32) | ft.dwLowDateTime;     // jedinica je 100 ns
+    return (int)((t / 1000000) & 0x7FFFFF) << 7;
+}
+
 //  nit TS
+
+static bool send_msg_frame(const OutFrame& f)
+{
+    OutFrame out = f;
+    out.senderConnId += s_connBase;
+    return proto_send_msg(s_link.sock, &out);
+}
 
 // Salje okvir ako veza postoji. Neuspelo slanje moze da ostavi pola okvira na vezi, pa se
 // veza prekida; zatvara je TV.
@@ -66,7 +89,7 @@ static void link_send(const OutFrame& f)
 {
     AcquireSRWLockShared(&s_link.lock);
     if (link_is_up()) {
-        bool ok = f.type == OUT_MSG ? proto_send_msg(s_link.sock, &f)
+        bool ok = f.type == OUT_MSG ? send_msg_frame(f)
             : proto_send_ack(s_link.sock, f.queueId, f.messageId, f.senderConnId);
         if (!ok) {
             InterlockedExchange(&s_link.up, 0);
@@ -250,20 +273,50 @@ static void log_up(int peerId, const int* ids, int count)
 
 //  nit TV: citanje
 
-// Poruka za lokalni red koju je poslao drugi servis. Upis u red dolazi sa udaljenim putem
-// u TD; do tada se sadrzaj samo oslobadja.
+// Poruka za lokalni red koju je poslao drugi servis. Ako nije upisana (nema bloka, reda ili
+// memorije), ne odgovara se nista: posiljalac ponavlja poruku sa potvrdom. Za vec isporucenu
+// poruku prethodni ACK je izgubljen ili kasni, pa se salje ponovo.
 static void handle_msg(const InMsg& m)
 {
-    if (m.block != NULL)
-        block_release(m.block);
+    if (m.block == NULL)
+        return;                              // pool je pun, sadrzaj je procitan i bacen
+    LocalQueue* q = queue_find(m.queueId);
+    if (q != NULL) {
+        QItem it = { m.senderServiceId, m.senderConnId, m.messageId, m.needAck, m.block };
+        EnqueueResult res = queue_enqueue(q, &it);
+        if (res == ENQ_ADDED) {
+            Job j = {};
+            j.kind = JOB_DELIVER;
+            j.queueId = m.queueId;
+            job_post(j);
+        } else if (res == ENQ_DUPLICATE_DELIVERED) {
+            OutFrame f = {};
+            f.type = OUT_ACK;
+            f.queueId = m.queueId;
+            f.messageId = m.messageId;
+            f.senderConnId = m.senderConnId;
+            ring_push(g_po, &f);
+        }
+    }
+    block_release(m.block);                  // red ima svoju referencu
 }
 
-// Potvrda za poruku poslatu drugom servisu. Obrada dolazi sa udaljenim putem u TD.
-static void handle_ack(int queueId, int messageId, int senderConnId)
+// Potvrda za poruku poslatu drugom servisu. Kasni ACK (FAILED je vec javljen) samo brise
+// poruku iz DLQ, a ponovljen nema sta da obrise.
+static void handle_ack(int queueId, int messageId, int wireConnId)
 {
-    (void)queueId;
-    (void)messageId;
-    (void)senderConnId;
+    PendingKey key = { wireConnId - s_connBase, queueId, messageId };
+    if (!pending_remove(&key)) {
+        dlq_remove(queueId, key.connId, messageId);
+        return;
+    }
+    Job j = {};
+    j.kind = JOB_NOTIFY;
+    j.connId = key.connId;
+    j.queueId = queueId;
+    j.messageId = messageId;
+    j.code = N_DELIVERED;
+    job_post(j);
 }
 
 // Cita jedan okvir. false = vezu treba zatvoriti.
@@ -355,6 +408,7 @@ bool link_start()
         return false;
     s_testDelayMs = test_delay();
     s_lastReject = REJECT_NONE;
+    s_connBase = conn_base();
     if (g_cfg.serviceId == 1) {
         s_link.listenSock = net_listen(NULL, g_cfg.peerPort, 1);
         if (s_link.listenSock == INVALID_SOCKET)

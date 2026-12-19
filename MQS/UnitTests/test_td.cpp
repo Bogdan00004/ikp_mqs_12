@@ -1,12 +1,14 @@
-// test_td.cpp - obrada zahteva za lokalne redove (nit TD) i rokovi potvrda (nit TT).
+// test_td.cpp - obrada zahteva za lokalne i udaljene redove (nit TD) i rokovi potvrda (nit TT).
 // Servis je ceo i pravi, a procese zamenjuju obicne veze koje citaju okvire, pa test sam bira
 // kada stize potvrda prijema. U testovima za TD rok je dug, pa poruke u DLQ upisuje test;
 // u testovima za TT rok je kratak i poruke u DLQ stizu isticanjem rokova.
+#include <stdlib.h>
 #include <string.h>
 #include "common.h"
 #include "buffer_pool.h"
 #include "clients.h"
 #include "dlq.h"
+#include "link.h"
 #include "net.h"
 #include "pending.h"
 #include "protocol.h"
@@ -585,6 +587,344 @@ static void test_tt_shutdown()
     t0 = GetTickCount();
     stop();
     CHECK(GetTickCount() - t0 < 2000);
+}
+
+//  testovi za udaljene redove: drugi servis glumi test preko obicnog soketa
+
+constexpr int R1 = 10;                          // red na drugom servisu
+constexpr int PEER_CONN = 5000;                 // oznaka posiljaoca na drugom servisu
+constexpr int BIG_MANY = 1900;                  // dovoljno velikih poruka da napune vezu
+constexpr int TICK_MS = 20;
+
+struct Frame {                                  // MSG ili ACK procitan sa veze
+    uint32_t type;
+    int      queueId;
+    int      messageId;
+    int      connId;
+    bool     needAck;
+    char     first;
+};
+
+static SOCKET join_peer()
+{
+    int remote[1] = { R1 };
+    FrameHeader h = {};
+    int id = 0, count = 0;
+    static int ids[MAX_HELLO_QUEUES];
+    SOCKET p = net_connect("127.0.0.1", link_local_port());
+    CHECK(p != INVALID_SOCKET);
+    CHECK(net_wait_readable(p, WAIT_MS) == 1 && frame_read_header(p, &h) && h.type == F_HELLO &&
+        proto_read_hello(p, h.length, &id, ids, MAX_HELLO_QUEUES, &count));
+    CHECK(proto_send_hello(p, 2, remote, 1));
+    DWORD t0 = GetTickCount();
+    while (!link_is_up() && GetTickCount() - t0 < (DWORD)WAIT_MS)
+        Sleep(2);
+    CHECK(link_is_up());
+    return p;
+}
+
+static void drop_peer(SOCKET p)
+{
+    closesocket(p);
+    DWORD t0 = GetTickCount();
+    while (link_is_up() && GetTickCount() - t0 < (DWORD)WAIT_MS)
+        Sleep(2);
+    CHECK(!link_is_up());
+}
+
+static bool read_frame(SOCKET p, int ms, Frame* f)
+{
+    FrameHeader h = {};
+    memset(f, 0, sizeof(*f));
+    if (net_wait_readable(p, ms) != 1 || !frame_read_header(p, &h))
+        return false;
+    f->type = h.type;
+    if (h.type == F_ACK)
+        return proto_read_ack(p, h.length, &f->queueId, &f->messageId, &f->connId);
+    InMsg m = {};
+    if (h.type != F_MSG || !proto_read_msg(p, h.length, &m))
+        return false;
+    f->queueId = m.queueId;
+    f->messageId = m.messageId;
+    f->connId = m.senderConnId;
+    f->needAck = m.needAck;
+    if (m.block != NULL) {
+        f->first = m.block->data[0];
+        block_release(m.block);
+    }
+    return true;
+}
+
+static bool got_msg(SOCKET p, int messageId, Frame* f)
+{
+    return read_frame(p, WAIT_MS, f) && f->type == F_MSG && f->queueId == R1 && f->messageId == messageId;
+}
+
+static bool got_ack(SOCKET p, int messageId, int connId)
+{
+    Frame f = {};
+    return read_frame(p, WAIT_MS, &f) && f.type == F_ACK && f.queueId == Q1 && f.messageId == messageId &&
+        f.connId == connId;
+}
+
+// Poruka drugog servisa za lokalni red.
+static bool peer_msg(SOCKET p, int queueId, int messageId, int connId, bool needAck)
+{
+    static MsgBlock block;                      // nije iz pool-a, sluzi samo za slanje
+    block.size = 1;
+    block.data[0] = 'x';
+    OutFrame f = {};
+    f.type = OUT_MSG;
+    f.queueId = queueId;
+    f.messageId = messageId;
+    f.senderServiceId = 2;
+    f.senderConnId = connId;
+    f.needAck = needAck;
+    f.block = &block;
+    return proto_send_msg(p, &f);
+}
+
+static void test_remote_send()
+{
+    start();
+    CHECK(send_msg(&s_a, R1, 1, true) == R_UNKNOWN_QUEUE);      // redovi drugog servisa jos nisu poznati
+    SOCKET p = join_peer();
+    Frame f = {};
+    CHECK(send_msg(&s_a, R1, 1, false, 'n') == R_OK);
+    CHECK(got_msg(p, 1, &f) && !f.needAck && f.first == 'n');
+    CHECK(pending_count() == 0);
+
+    CHECK(send_msg(&s_a, R1, 1, true, 'p') == R_OK);
+    CHECK(got_msg(p, 1, &f) && f.needAck && f.first == 'p');
+    CHECK(send_msg(&s_a, R1, 1, true) == R_DUPLICATE);
+    CHECK(quiet(&s_a, F_NOTIFY));                               // isporucena je tek kad stigne ACK
+    CHECK(proto_send_ack(p, R1, 1, f.connId + 1));              // ACK za drugog posiljaoca
+    CHECK(proto_send_ack(p, R1, 2, f.connId));                  // i za drugu poruku se ignorise
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(pending_count() == 1);
+    CHECK(proto_send_ack(p, R1, 1, f.connId));
+    CHECK(proto_send_ack(p, R1, 1, f.connId));                  // ponovljen ACK
+    CHECK(notified(&s_a, R1, 1, N_DELIVERED));
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(pending_count() == 0);
+
+    // Isti messageId dva procesa: svaki ACK stize svom posiljaocu.
+    Frame g = {};
+    CHECK(send_msg(&s_a, R1, 7, true) == R_OK);
+    CHECK(got_msg(p, 7, &f));
+    CHECK(send_msg(&s_c, R1, 7, true) == R_OK);
+    CHECK(got_msg(p, 7, &g) && g.connId != f.connId);
+    CHECK(proto_send_ack(p, R1, 7, g.connId));
+    CHECK(notified(&s_c, R1, 7, N_DELIVERED));
+    CHECK(quiet(&s_a, F_NOTIFY));
+
+    close_conn(&s_a);                                           // odjava posiljaoca prazni Pending
+    CHECK(settle(pending_count, 0));
+    CHECK(proto_send_ack(p, R1, 7, f.connId));
+    CHECK(settle(pool_free_count, TEST_POOL));
+    CHECK(subscribe(&s_b, R1) == R_UNKNOWN_QUEUE);              // pretplata je samo na lokalni red
+    closesocket(p);
+    stop();
+}
+
+// Cita cetiri slanja iste poruke i proverava razmake; petog nema.
+static void four_sends(SOCKET p, int messageId, Frame* f)
+{
+    DWORD last = 0;
+    for (int i = 0; i < MAX_SENDS; ++i) {
+        CHECK(got_msg(p, messageId, f));
+        DWORD now = GetTickCount();
+        if (i > 0)
+            CHECK(now - last + TICK_MS >= (DWORD)T_TT);
+        last = now;
+    }
+}
+
+static void test_remote_dlq()
+{
+    start(T_TT);
+    SOCKET p = join_peer();
+    Frame f = {};
+    CHECK(send_msg(&s_a, R1, 1, true) == R_OK);
+    four_sends(p, 1, &f);
+    CHECK(notified(&s_a, R1, 1, N_FAILED));
+    CHECK(net_wait_readable(p, 2 * T_TT) == 0);
+    int first = 0;
+    CHECK(dead_count(&s_a, R1, &first) == 1 && first == 1);
+    CHECK(send_msg(&s_a, R1, 1, true) == R_DUPLICATE);          // u DLQ je
+    CHECK(resend(&s_a, R1, 2) == R_NOT_FOUND);
+    CHECK(resend(&s_a, R1, 1) == R_OK);                         // novi ciklus od cetiri slanja
+    CHECK(dlq_count() == 0);
+    four_sends(p, 1, &f);
+    CHECK(notified(&s_a, R1, 1, N_FAILED));
+
+    CHECK(settle(dlq_count, 1));
+    CHECK(proto_send_ack(p, R1, 1, f.connId));                  // kasni ACK samo prazni DLQ
+    CHECK(settle(dlq_count, 0));
+    CHECK(quiet(&s_a, F_NOTIFY));
+
+    CHECK(send_msg(&s_a, R1, 2, true) == R_OK);
+    four_sends(p, 2, &f);
+    CHECK(notified(&s_a, R1, 2, N_FAILED));
+    CHECK(resend(&s_a, R1, 2) == R_OK);
+    CHECK(got_msg(p, 2, &f));
+    CHECK(proto_send_ack(p, R1, 2, f.connId));
+    CHECK(notified(&s_a, R1, 2, N_DELIVERED));
+    CHECK(pending_count() == 0 && dlq_count() == 0);
+    CHECK(settle(pool_free_count, TEST_POOL));
+    closesocket(p);
+    stop();
+}
+
+static void test_remote_receive()
+{
+    start();
+    SOCKET p = join_peer();
+    CHECK(subscribe(&s_b, Q1) == R_OK);
+    CHECK(peer_msg(p, Q_NONE, 1, PEER_CONN, true));             // red ne postoji: bez odgovora
+    CHECK(peer_msg(p, Q1, 1, PEER_CONN, true));
+    CHECK(delivered(&s_b, Q1, 1));
+    CHECK(peer_msg(p, Q1, 1, PEER_CONN, true));                 // ponovljena dok je u isporuci
+    CHECK(net_wait_readable(p, QUIET_MS) == 0);                 // ACK tek posle potvrde primaoca
+    CHECK(confirm(&s_b, Q1, 1));
+    CHECK(got_ack(p, 1, PEER_CONN));
+    CHECK(quiet(&s_b, F_DELIVER));
+
+    CHECK(peer_msg(p, Q1, 1, PEER_CONN, true));                 // prvi ACK izgubljen: ide ponovo
+    CHECK(got_ack(p, 1, PEER_CONN));
+    CHECK(quiet(&s_b, F_DELIVER));
+
+    CHECK(peer_msg(p, Q1, 1, PEER_CONN + 1, true));             // drugi posiljalac nije duplikat
+    CHECK(delivered(&s_b, Q1, 1));
+    CHECK(confirm(&s_b, Q1, 1));
+    CHECK(got_ack(p, 1, PEER_CONN + 1));
+
+    CHECK(peer_msg(p, Q1, 2, PEER_CONN, false));                // bez potvrde nema ni ACK-a
+    CHECK(delivered(&s_b, Q1, 2));
+    CHECK(confirm(&s_b, Q1, 2));
+    CHECK(net_wait_readable(p, QUIET_MS) == 0);
+    CHECK(settle(pool_free_count, TEST_POOL));
+    closesocket(p);
+    stop();
+}
+
+// Pun pool: poruka se odbacuje bez odgovora, a ponovljena se isporucuje.
+static void test_remote_full_pool()
+{
+    start();
+    SOCKET p = join_peer();
+    CHECK(subscribe(&s_b, Q1) == R_OK);
+    static MsgBlock* held[TEST_POOL];
+    int n = 0;
+    while (n < TEST_POOL && (held[n] = pool_acquire()) != NULL)
+        ++n;
+    CHECK(n == TEST_POOL);
+    CHECK(peer_msg(p, Q1, 1, PEER_CONN, true));
+    CHECK(quiet(&s_b, F_DELIVER));
+    CHECK(link_is_up());
+    for (int i = 0; i < n; ++i)
+        block_release(held[i]);
+    CHECK(peer_msg(p, Q1, 1, PEER_CONN, true));
+    CHECK(delivered(&s_b, Q1, 1));
+    CHECK(confirm(&s_b, Q1, 1));
+    CHECK(got_ack(p, 1, PEER_CONN));
+    CHECK(settle(pool_free_count, TEST_POOL));
+    closesocket(p);
+    stop();
+}
+
+// Prekid veze: bez potvrde R_LINK_DOWN; sa potvrdom se ceka, pa DELIVERED ako se veza vrati
+// pre 4*T, a FAILED ako se ne vrati.
+static void test_remote_link_down()
+{
+    constexpr int T = 400;
+    start(T);
+    drop_peer(join_peer());
+    CHECK(send_msg(&s_a, R1, 1, false) == R_LINK_DOWN);
+    CHECK(send_msg(&s_a, R1, 1, true) == R_OK);
+    Sleep(T / 2);
+    SOCKET p = join_peer();
+    Frame f = {};
+    CHECK(got_msg(p, 1, &f));
+    CHECK(proto_send_ack(p, R1, 1, f.connId));
+    CHECK(notified(&s_a, R1, 1, N_DELIVERED));
+    drop_peer(p);
+
+    CHECK(send_msg(&s_a, R1, 2, true) == R_OK);
+    CHECK(notified(&s_a, R1, 2, N_FAILED));
+    CHECK(settle(dlq_count, 1));
+    p = join_peer();
+    CHECK(resend(&s_a, R1, 2) == R_OK);
+    CHECK(got_msg(p, 2, &f));
+    CHECK(proto_send_ack(p, R1, 2, f.connId));
+    CHECK(notified(&s_a, R1, 2, N_DELIVERED));
+    CHECK(settle(pool_free_count, TEST_POOL));
+    closesocket(p);
+    stop();
+}
+
+// Drugi servis ne cita, pa okviri cekaju u PO: rok poruke ne tece dok nije poslata.
+static void test_remote_loaded_output()
+{
+    start(T_TT);
+    SOCKET p = join_peer();
+    int rcvBuf = 1024;
+    setsockopt(p, SOL_SOCKET, SO_RCVBUF, (const char*)&rcvBuf, sizeof(rcvBuf));
+    static char big[MAX_MESSAGE_SIZE];
+    int sent = 0;
+    for (int i = 1; i <= BIG_MANY; ++i)
+        sent += proto_send_send(s_a.sock, R1, i, false, big, sizeof(big)) && result_of(&s_a, R1, i) == R_OK;
+    CHECK(sent == BIG_MANY);
+    CHECK(send_msg(&s_a, R1, BIG_MANY + 1, true) == R_OK);
+    Sleep(MAX_SENDS * T_TT + QUIET_MS);
+    CHECK(pending_count() == 1 && pending_next_deadline() == 0);        // jos ceka u PO
+    CHECK(quiet(&s_a, F_NOTIFY));
+
+    Frame f = {};
+    int good = 0;
+    for (int i = 1; i <= BIG_MANY; ++i)
+        good += got_msg(p, i, &f);
+    CHECK(good == BIG_MANY);
+    CHECK(got_msg(p, BIG_MANY + 1, &f));
+    CHECK(proto_send_ack(p, R1, BIG_MANY + 1, f.connId));
+    CHECK(notified(&s_a, R1, BIG_MANY + 1, N_DELIVERED));
+    CHECK(settle(pool_free_count, TEST_POOL));
+    closesocket(p);
+    stop();
+}
+
+// ACK stigne pre nego sto TS postavi rok: poruka ne ostaje u Pending-u i ne salje se opet.
+static void test_remote_early_ack()
+{
+    _putenv_s("MQS_TEST_TS_DELAY_MS", "300");
+    start(T_TT);
+    _putenv_s("MQS_TEST_TS_DELAY_MS", "");
+    SOCKET p = join_peer();
+    Frame f = {};
+    CHECK(send_msg(&s_a, R1, 1, true) == R_OK);
+    CHECK(got_msg(p, 1, &f));
+    CHECK(pending_next_deadline() == 0);
+    CHECK(proto_send_ack(p, R1, 1, f.connId));
+    CHECK(notified(&s_a, R1, 1, N_DELIVERED));
+    CHECK(net_wait_readable(p, 300 + MAX_SENDS * T_TT) == 0);
+    CHECK(quiet(&s_a, F_NOTIFY));
+    CHECK(pending_count() == 0 && pending_next_deadline() == 0);
+    CHECK(settle(pool_free_count, TEST_POOL));
+    closesocket(p);
+    stop();
+}
+
+void test_td_remote()
+{
+    CHECK(net_init());
+    test_remote_send();
+    test_remote_dlq();
+    test_remote_receive();
+    test_remote_full_pool();
+    test_remote_link_down();
+    test_remote_loaded_output();
+    test_remote_early_ack();
+    net_cleanup();
 }
 
 void test_tt()

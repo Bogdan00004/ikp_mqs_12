@@ -283,7 +283,7 @@ static void test_frames()
     CHECK(post_msg(5, false, 100));
     InMsg m = {};
     CHECK(read_msg(p, WAIT_MS, &m));
-    CHECK(m.queueId == 10 && m.messageId == 5 && m.senderServiceId == 1 && m.senderConnId == SENDER_CONN && !m.needAck);
+    CHECK(m.queueId == 10 && m.messageId == 5 && m.senderServiceId == 1 && (m.senderConnId - SENDER_CONN) % 128 == 0 && !m.needAck);
     CHECK(m.block != NULL && m.block->size == 100 && m.block->data[99] == 'x');
     if (m.block != NULL)
         block_release(m.block);

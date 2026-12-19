@@ -2,11 +2,13 @@
 //
 // Samo TD menja pretplate i upisuje poruke lokalnih procesa, pa izmedju provere duplikata i
 // upisa nema trke sa drugim zahtevima. TD nista ne salje sam: odgovore, obavestenja i
-// isporuke zadaje radnicima. Nijedna funkcija se ne zove pod tudjom kriticnom sekcijom.
+// isporuke zadaje radnicima, a okvire za drugi servis upisuje u PO za TS. Nijedna funkcija se ne
+// zove pod tudjom kriticnom sekcijom.
 #include "td.h"
 #include "buffer_pool.h"
 #include "clients.h"
 #include "dlq.h"
+#include "link.h"
 #include "pending.h"
 #include "protocol.h"
 #include "queues.h"
@@ -47,6 +49,36 @@ static void deliver_next(int queueId)
     j.kind = JOB_DELIVER;
     j.queueId = queueId;
     job_post(j);
+}
+
+//  okviri za drugi servis
+
+// Prvo slanje poruke ka udaljenom redu. TS dobija svoju referencu na blok; ako PO vise ne
+// prima okvire (gasenje), ona se odmah oslobadja. Rok postavlja TS posle slanja.
+static void post_msg(const Request& r, MsgBlock* block, bool needAck)
+{
+    OutFrame f = {};
+    f.type = OUT_MSG;
+    f.queueId = r.queueId;
+    f.messageId = r.messageId;
+    f.senderServiceId = g_cfg.serviceId;
+    f.senderConnId = r.connId;
+    f.needAck = needAck;
+    f.sendNo = 1;
+    f.block = block;
+    block_addref(block);
+    if (!ring_push(g_po, &f))
+        block_release(block);
+}
+
+static void post_ack(int queueId, const QItem& it)
+{
+    OutFrame f = {};
+    f.type = OUT_ACK;
+    f.queueId = queueId;
+    f.messageId = it.messageId;
+    f.senderConnId = it.senderConnId;
+    ring_push(g_po, &f);
 }
 
 //  zahtevi
@@ -101,13 +133,33 @@ static int send_local(LocalQueue* q, const Request& r)
     }
 }
 
+// Poruka sa potvrdom se prihvata i dok veze nema, jer se slanje ponavlja; bez potvrde bi
+// bila izgubljena, pa posiljalac odmah dobija gresku.
+static int send_remote(const Request& r)
+{
+    if (!remote_has(r.queueId))
+        return R_UNKNOWN_QUEUE;
+    if (!r.needAck) {
+        if (!link_is_up())
+            return R_LINK_DOWN;
+    } else {
+        PendingKey key = { r.connId, r.queueId, r.messageId };
+        if (pending_has(&key) || dlq_has(r.queueId, r.connId, r.messageId))
+            return R_DUPLICATE;
+        if (!pending_add(&key, r.block, false))
+            return R_NO_BUFFER;
+    }
+    post_msg(r, r.block, r.needAck);
+    return R_OK;
+}
+
 static void on_send(const Request& r)
 {
     LocalQueue* q = queue_find(r.queueId);
-    int code = q != NULL ? send_local(q, r) : R_UNKNOWN_QUEUE;
-    block_release(r.block);                  // red i Pending imaju svoje reference
+    int code = q != NULL ? send_local(q, r) : send_remote(r);
+    block_release(r.block);                  // red, Pending i PO imaju svoje reference
     reply(r, code);
-    if (code == R_OK)
+    if (q != NULL && code == R_OK)
         deliver_next(r.queueId);
 }
 
@@ -118,7 +170,9 @@ static void on_confirm(const Request& r)
     if (!queue_confirm(q, r.connId, r.messageId, &it))
         return;                              // zakasnela ili nevazeca potvrda
 
-    if (it.needAck && it.senderServiceId == g_cfg.serviceId) {
+    if (it.needAck && it.senderServiceId != g_cfg.serviceId) {
+        post_ack(r.queueId, it);             // posiljaoca obavestava njegov servis
+    } else if (it.needAck) {
         PendingKey key = { it.senderConnId, r.queueId, it.messageId };
         if (pending_remove(&key))
             notify(it.senderConnId, r.queueId, it.messageId, N_DELIVERED);
@@ -149,16 +203,34 @@ static void on_get_dead(const Request& r)
     job_post(j);
 }
 
+// Resend ka udaljenom redu: novi ciklus od prvog slanja, kao za novu poruku sa potvrdom.
+static int resend_remote(const Request& r, MsgBlock* block)
+{
+    PendingKey key = { r.connId, r.queueId, r.messageId };
+    if (!pending_add(&key, block, false)) {
+        dlq_add(r.queueId, r.connId, r.messageId, block);    // ostaje dostupna za novi pokusaj
+        return R_NO_BUFFER;
+    }
+    post_msg(r, block, true);
+    return R_OK;
+}
+
 static void on_resend(const Request& r)
 {
     LocalQueue* q = queue_find(r.queueId);
-    if (q == NULL) {
+    if (q == NULL && !remote_has(r.queueId)) {
         reply(r, R_UNKNOWN_QUEUE);
         return;
     }
     MsgBlock* block = NULL;
     if (!dlq_take(r.queueId, r.connId, r.messageId, &block)) {
         reply(r, R_NOT_FOUND);
+        return;
+    }
+    if (q == NULL) {
+        int code = resend_remote(r, block);
+        block_release(block);
+        reply(r, code);
         return;
     }
 
