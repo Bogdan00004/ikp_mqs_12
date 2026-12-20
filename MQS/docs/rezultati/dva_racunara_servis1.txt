@@ -1,0 +1,50 @@
+01:07:03  Proba na dva racunara, uloga: laptop, 20.12.2026
+01:07:03  Racunar: AMD Ryzen 7 5800U with Radeon Graphics, 15.3 GB, Microsoft Windows 11 Home 26300
+01:07:04  Mreza: Realtek RTL8852AE WiFi 6 802.11ax PCIe Adapter, 144.4 Mbps
+01:07:11  Servis je pokrenut: Mqs 1 15000 6000 7000 - 1 2 3
+01:07:13  URADI: Sad na DESKTOPU pokreni 2_DESKTOP.bat i upisi adresu: 192.168.1.4
+01:08:03  Veza sa desktopom je uspostavljena.
+01:08:11  --- 1. Laptop salje desktopu 20000 poruka sa potvrdom
+01:08:11  TestApp sender 6000 10 20000 1024 1 1 cekanje=120000 pritisak=1
+01:08:14      SENDER poslato=20000 ok=20000 unknown_queue=0 too_big=0 duplicate=0 no_buffer=0 not_found=0 already_subscribed=0 link_down=0 greska_veze=0 isteklo=0 neispravno=0 ostalo=0 delivered=20000 failed=0 neocekivano=0 notify_min_ms=0 ms=2781
+01:08:14      MERENJE prvo_slanje_us=668647829157 poslednje_slanje_us=668649622858 poslednje_obavestenje_us=668650295408 ponovljeno=0
+01:08:14  PASS laptop -> desktop: sve poruke isporucene
+01:08:14  --- 2. Desktop salje laptopu 20000 poruka sa potvrdom
+01:08:14  TestApp receiver 6000 1 ocekivano=20000 mirovanje=60 ukupno=300
+01:08:22      RECEIVER spreman
+01:08:22      RECEIVER pretplata=ok primljeno=20000 razlicitih=20000 duplikata=0 neuredno=0 ostecenih=0 van_opsega=0 ms=8219
+01:08:22      MERENJE prvo_us=668655619438 poslednje_us=668658563269
+01:08:22  PASS desktop -> laptop: sve primljene, bez duplikata
+01:08:27  --- 3. Kratak prekid mreze
+01:08:27  URADI: Na DESKTOPU iskljuci mrezu (izvuci kabl ili iskljuci Wi-Fi). Ovde sacekaj.
+01:08:57  Servis je otkrio prekid.
+01:08:57  URADI: ODMAH ukljuci mrezu na DESKTOPU (imas oko 40 sekundi).
+01:08:57  TestApp sender 6000 10 5 64 1 1 cekanje=120000
+01:09:13      SENDER poslato=5 ok=5 unknown_queue=0 too_big=0 duplicate=0 no_buffer=0 not_found=0 already_subscribed=0 link_down=0 greska_veze=0 isteklo=0 neispravno=0 ostalo=0 delivered=5 failed=0 neocekivano=0 notify_min_ms=15032 ms=15344
+01:09:13      MERENJE prvo_slanje_us=668694099281 poslednje_slanje_us=668694099823 poslednje_obavestenje_us=668709120879 ponovljeno=0
+01:09:13  PASS kratak prekid: svih 5 stiglo posle obnove veze
+01:09:13  Veza je obnovljena.
+01:09:13  --- 4. Dug prekid mreze
+01:09:13  URADI: Na DESKTOPU opet iskljuci mrezu i NE ukljucuj je dok ne napisem.
+01:09:38  Servis je otkrio prekid. Poruke cekaju cetiri roka, oko 60 s.
+01:09:38  TestApp sender 6000 10 5 64 1 1 cekanje=120000
+01:10:38      SENDER poslato=5 ok=5 unknown_queue=0 too_big=0 duplicate=0 no_buffer=0 not_found=0 already_subscribed=0 link_down=0 greska_veze=0 isteklo=0 neispravno=0 ostalo=0 delivered=0 failed=5 neocekivano=0 notify_min_ms=60047 ms=60359
+01:10:38      MERENJE prvo_slanje_us=668734409138 poslednje_slanje_us=668734409595 poslednje_obavestenje_us=668794445120 ponovljeno=0
+01:10:38  PASS dug prekid: svih 5 neisporuceno (FAILED)
+01:10:38  URADI: Sad ukljuci mrezu na DESKTOPU.
+01:10:55  Veza je obnovljena.
+01:10:55  TestApp sender 6000 10 5 64 1 1 cekanje=60000
+01:10:55      SENDER poslato=5 ok=5 unknown_queue=0 too_big=0 duplicate=0 no_buffer=0 not_found=0 already_subscribed=0 link_down=0 greska_veze=0 isteklo=0 neispravno=0 ostalo=0 delivered=5 failed=0 neocekivano=0 notify_min_ms=0 ms=328
+01:10:55      MERENJE prvo_slanje_us=668811623300 poslednje_slanje_us=668811623889 poslednje_obavestenje_us=668811628489 ponovljeno=0
+01:10:55  PASS posle obnove: slanje ponovo radi
+01:10:56  PASS servis se uredno ugasio
+
+Ispis servisa:
+Servis 1 slusa procese na portu 6000. Enter ili Ctrl+C za kraj.
+Veza sa servisom 2 je uspostavljena, udaljeni redovi (2): 10 11
+Veza sa servisom 2 je prekinuta
+Veza sa servisom 2 je uspostavljena, udaljeni redovi (2): 10 11
+Veza sa servisom 2 je prekinuta
+Veza sa servisom 2 je uspostavljena, udaljeni redovi (2): 10 11
+Gasenje servisa...
+01:10:59  Kraj. Neuspelih provera: 0

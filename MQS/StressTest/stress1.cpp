@@ -24,6 +24,7 @@ struct IntList {
     int count;
 };
 
+namespace {
 struct Options {
     char    binDir[MAX_PATH];
     char    workDir[MAX_PATH + 16];
@@ -37,6 +38,7 @@ struct Options {
     IntList acks;
     IntList queues;
 };
+}
 
 //  opcije
 
@@ -189,6 +191,7 @@ static bool parse_options(int argc, char** argv, Options* o)
 
 //  jedno pokretanje
 
+namespace {
 struct RunState {
     ChildProcess service;
     ChildProcess receivers[MAX_QUEUES];
@@ -197,6 +200,7 @@ struct RunState {
     int          senderCount;
     bool         serviceStarted;
 };
+}
 
 static void output_path(const Options& o, const char* role, int queue, char* out, int cap)
 {

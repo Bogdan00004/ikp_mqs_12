@@ -1,0 +1,36 @@
+01:07:08  Proba na dva racunara, uloga: desktop, 20.12.2026
+01:07:08  Racunar: AMD Ryzen 5 5600XT 6-Core Processor, 15.9 GB, Microsoft Windows 11 Pro 26300
+01:07:09  Mreza: Realtek PCIe GbE Family Controller, 1 Gbps
+01:08:03  Servis je pokrenut: Mqs 2 15000 6000 7000 192.168.1.4 10 11
+01:08:03  Veza sa laptopom je uspostavljena. Dalje prati uputstva na ekranu LAPTOPA.
+01:08:03  TestApp receiver 6000 10 ocekivano=20000 mirovanje=60 ukupno=300
+01:08:13      RECEIVER spreman
+01:08:13      RECEIVER pretplata=ok primljeno=20000 razlicitih=20000 duplikata=0 neuredno=0 ostecenih=0 van_opsega=0 ms=9922
+01:08:13      MERENJE prvo_us=102890812859 poslednje_us=102893238028
+01:08:13  PASS laptop -> desktop: sve primljene, bez duplikata
+01:08:18  TestApp sender 6000 1 20000 1024 1 1 cekanje=120000 pritisak=1
+01:08:22      SENDER poslato=20000 ok=20000 unknown_queue=0 too_big=0 duplicate=0 no_buffer=0 not_found=0 already_subscribed=0 link_down=0 greska_veze=0 isteklo=0 neispravno=0 ostalo=0 delivered=20000 failed=0 neocekivano=0 notify_min_ms=0 ms=3265
+01:08:22      MERENJE prvo_slanje_us=102898599423 poslednje_slanje_us=102899352657 poslednje_obavestenje_us=102901547423 ponovljeno=0
+01:08:22  PASS desktop -> laptop: sve poruke isporucene
+01:08:22  TestApp receiver 6000 10 ocekivano=5 mirovanje=3600 ukupno=3600
+01:09:12      RECEIVER spreman
+01:09:12      RECEIVER pretplata=ok primljeno=5 razlicitih=5 duplikata=0 neuredno=0 ostecenih=0 van_opsega=0 ms=50500
+01:09:12      MERENJE prvo_us=102952094581 poslednje_us=102952094807
+01:09:12  PASS kratak prekid: 5 primljeno, bez duplikata
+01:09:12  TestApp receiver 6000 10 ocekivano=5 mirovanje=3600 ukupno=3600
+01:10:55      RECEIVER spreman
+01:10:55      RECEIVER pretplata=ok primljeno=5 razlicitih=5 duplikata=0 neuredno=0 ostecenih=0 van_opsega=0 ms=102469
+01:10:55      MERENJE prvo_us=103054601594 poslednje_us=103054601844
+01:10:55  PASS posle dugog prekida: 5 primljeno, bez duplikata
+01:11:00  PASS servis se uredno ugasio
+
+Ispis servisa:
+Servis 2 slusa procese na portu 6000. Enter ili Ctrl+C za kraj.
+Veza sa servisom 1 je uspostavljena, udaljeni redovi (3): 1 2 3
+Veza sa servisom 1 je prekinuta
+Veza sa servisom 1 je uspostavljena, udaljeni redovi (3): 1 2 3
+Veza sa servisom 1 je prekinuta
+Veza sa servisom 1 je uspostavljena, udaljeni redovi (3): 1 2 3
+Veza sa servisom 1 je prekinuta
+Gasenje servisa...
+01:11:00  Kraj. Neuspelih provera: 0

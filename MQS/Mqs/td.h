@@ -1,6 +1,6 @@
 // td.h - nit TD: obradjuje zahteve iz RQ
-// Jedina nit koja skida zahteve. Za sada radi samo sa lokalnim redovima; SEND i RESEND ka
-// redu koji nije lokalan dobijaju R_UNKNOWN_QUEUE.
+// Jedina nit koja skida zahteve. Radi sa lokalnim i udaljenim redovima; SEND i RESEND ka
+// redu koji nije ni lokalan ni udaljen dobijaju R_UNKNOWN_QUEUE.
 #pragma once
 #include "common.h"
 

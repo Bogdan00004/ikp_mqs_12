@@ -1,0 +1,175 @@
+// Debug library initialized ...
+7FF7A4960000-7FF7A49A1FFF DBGHELP: Mqs - private symbols & lines 
+        C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\x64\Debug\Mqs.pdb
+7FFB08B70000-7FFB08DDBFFF DBGHELP: ntdll - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\ntdll.pdb\803C635F6BE3456C1FF07A4D2E3DF26E1\ntdll.pdb
+7FFB076C0000-7FFB0778AFFF DBGHELP: KERNEL32 - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\kernel32.pdb\0BF637B6DECE13039ECF6DBB56047E071\kernel32.pdb
+7FFB06100000-7FFB06506FFF DBGHELP: KERNELBASE - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\kernelbase.pdb\651A15F1512AA7247B3E8DBBB8E041401\kernelbase.pdb
+7FFB06880000-7FFB068FFFFF DBGHELP: WS2_32 - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\ws2_32.pdb\7153DF0E612ADA0335268A1A19C6159E1\ws2_32.pdb
+7FFB05F70000-7FFB060BBFFF DBGHELP: ucrtbase - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\ucrtbase.pdb\A362BE76B27BDC741D84737754DADCC01\ucrtbase.pdb
+7FFB082C0000-7FFB083D7FFF DBGHELP: RPCRT4 - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\rpcrt4.pdb\2DCF82848030E57C7BC78CBF327DBFD01\rpcrt4.pdb
+7FFA9C1E0000-7FFA9C3E3FFF DBGHELP: ucrtbased - private symbols & lines 
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\ucrtbased.pdb\63F8B2B4BDB261CBDAB0E3C9C9C01F542\ucrtbased.pdb
+7FFAE3250000-7FFAE327FFFF DBGHELP: VCRUNTIME140D - private symbols & lines 
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\vcruntime140d.amd64.pdb\0448413E79C9F62A905ACE0D3550DF071\vcruntime140d.amd64.pdb
+7FFB04F50000-7FFB04FBAFFF DBGHELP: mswsock - public symbols  
+        C:\Users\Korisnik\AppData\Local\Temp\mqs_simboli\mswsock.pdb\854F428F2F0194BEA5998440385C29361\mswsock.pdb
+//                                                                          
+// Each log entry has the following syntax:                                 
+//                                                                          
+// + BYTES_DELTA (NEW_BYTES - OLD_BYTES) NEW_COUNT allocs BackTrace TRACEID 
+// + COUNT_DELTA (NEW_COUNT - OLD_COUNT) BackTrace TRACEID allocations      
+//     ... stack trace ...                                                  
+//                                                                          
+// where:                                                                   
+//                                                                          
+//     BYTES_DELTA - increase in bytes between before and after log         
+//     NEW_BYTES - bytes in after log                                       
+//     OLD_BYTES - bytes in before log                                      
+//     COUNT_DELTA - increase in allocations between before and after log   
+//     NEW_COUNT - number of allocations in after log                       
+//     OLD_COUNT - number of allocations in before log                      
+//     TRACEID - decimal index of the stack trace in the trace database     
+//         (can be used to search for allocation instances in the original  
+//         UMDH logs).                                                      
+//                                                                          
+
+
++     256 (    768 -    512)      3 allocs	BackTrace8
++       1 (      3 -      2)	BackTrace8	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	KERNELBASE!GlobalAlloc+81
+	WS2_32!WahInsertHandleContext+12A
+	WS2_32!WPUModifyIFSHandle+13F
+	mswsock!WSPAccept+FDC
+	WS2_32!accept+FE
+	Mqs!accept_client+50 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\tk.cpp, 101)
+	Mqs!tk_thread+2CE (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\tk.cpp, 144)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
++     256 (    768 -    512)      3 allocs	BackTrace7
++       1 (      3 -      2)	BackTrace7	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	KERNELBASE!GlobalAlloc+81
+	WS2_32!WahInsertHandleContext+12A
+	mswsock!SockSocket+626
+	mswsock!WSPAccept+C9F
+	WS2_32!accept+FE
+	Mqs!accept_client+50 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\tk.cpp, 101)
+	Mqs!tk_thread+2CE (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\tk.cpp, 144)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
+-    3144 ( 17183952 - 17187096)    591 allocs	BackTrace0
+-       6 (    591 -    597)	BackTrace0	allocations
+-   65588 (      0 -  65588)      0 allocs	BackTrace16
+-       1 (      0 -      1)	BackTrace16	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	ucrtbased!heap_alloc_dbg_internal+205 (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 359)
+	ucrtbased!heap_alloc_dbg+4D (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 450)
+	ucrtbased!_calloc_dbg+6C (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 518)
+	ucrtbased!calloc+2E (minkernel\crts\ucrt\src\appcrt\heap\calloc.cpp, 30)
+	Mqs!grow+56 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\hash_map.cpp, 62)
+	Mqs!hm_put+142 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\hash_map.cpp, 132)
+	Mqs!pending_add+D3 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\pending.cpp, 87)
+	Mqs!store_local+9E (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 109)
+	Mqs!send_local+F6 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 129)
+	Mqs!on_send+4A (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 159)
+	Mqs!td_thread+B2 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 264)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
+-   65588 (  65588 - 131176)      1 allocs	BackTrace11
+-       1 (      1 -      2)	BackTrace11	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	ucrtbased!heap_alloc_dbg_internal+205 (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 359)
+	ucrtbased!heap_alloc_dbg+4D (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 450)
+	ucrtbased!_calloc_dbg+6C (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 518)
+	ucrtbased!calloc+2E (minkernel\crts\ucrt\src\appcrt\heap\calloc.cpp, 30)
+	Mqs!grow+56 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\hash_map.cpp, 62)
+	Mqs!hm_put+142 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\hash_map.cpp, 132)
+	Mqs!queue_enqueue+178 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\queues.cpp, 170)
+	Mqs!store_local+F7 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 113)
+	Mqs!send_local+F6 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 129)
+	Mqs!on_send+4A (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 159)
+	Mqs!td_thread+B2 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 264)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
+-  129192 ( 990808 - 1120000)  17693 allocs	BackTraceB
+-    2307 (  17693 -  20000)	BackTraceB	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	ucrtbased!heap_alloc_dbg_internal+205 (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 359)
+	ucrtbased!heap_alloc_dbg+4D (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 450)
+	ucrtbased!_malloc_dbg+2F (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 496)
+	ucrtbased!malloc+1E (minkernel\crts\ucrt\src\appcrt\heap\malloc.cpp, 27)
+	Mqs!queue_enqueue+14B (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\queues.cpp, 167)
+	Mqs!store_local+F7 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 113)
+	Mqs!send_local+F6 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 129)
+	Mqs!on_send+4A (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 159)
+	Mqs!td_thread+B2 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 264)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
+-  199320 ( 1560680 - 1760000)  17735 allocs	BackTraceC
+-    2265 (  17735 -  20000)	BackTraceC	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	ucrtbased!heap_alloc_dbg_internal+205 (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 359)
+	ucrtbased!heap_alloc_dbg+4D (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 450)
+	ucrtbased!_malloc_dbg+2F (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 496)
+	ucrtbased!malloc+1E (minkernel\crts\ucrt\src\appcrt\heap\malloc.cpp, 27)
+	Mqs!hm_put+B4 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\hash_map.cpp, 123)
+	Mqs!queue_enqueue+178 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\queues.cpp, 170)
+	Mqs!store_local+F7 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 113)
+	Mqs!send_local+F6 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 129)
+	Mqs!on_send+4A (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 159)
+	Mqs!td_thread+B2 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 264)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
+-  393268 (      0 - 393268)      0 allocs	BackTrace15
+-       1 (      0 -      1)	BackTrace15	allocations
+
+	ntdll!RtlpAllocateHeap+D9B
+	ntdll!RtlpAllocateNTHeapInternal+35D
+	ntdll!RtlAllocateHeap+ABB
+	ucrtbased!heap_alloc_dbg_internal+205 (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 359)
+	ucrtbased!heap_alloc_dbg+4D (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 450)
+	ucrtbased!_malloc_dbg+2F (minkernel\crts\ucrt\src\appcrt\heap\debug_heap.cpp, 496)
+	ucrtbased!malloc+1E (minkernel\crts\ucrt\src\appcrt\heap\malloc.cpp, 27)
+	Mqs!fifo_grow+7D (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\ring_buffer.cpp, 50)
+	Mqs!fifo_push_back+47 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Structures\ring_buffer.cpp, 67)
+	Mqs!queue_enqueue+1AE (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\queues.cpp, 177)
+	Mqs!store_local+F7 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 113)
+	Mqs!send_local+F6 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 129)
+	Mqs!on_send+4A (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 159)
+	Mqs!td_thread+B2 (C:\Users\Korisnik\Desktop\IKP\SAle_rad\ikp_mqs_12\MQS\Mqs\td.cpp, 264)
+	KERNEL32!BaseThreadInitThunk+17
+	ntdll!RtlUserThreadStart+2C
+
+
+Total decrease == 855588 requested + 183004 overhead = 1038592

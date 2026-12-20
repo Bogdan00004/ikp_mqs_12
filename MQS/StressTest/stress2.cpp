@@ -35,6 +35,7 @@ static const Variant VARIANTS[] = {
 };
 constexpr int VARIANT_COUNT = (int)(sizeof(VARIANTS) / sizeof(VARIANTS[0]));
 
+namespace {
 struct Options {
     char binDir[MAX_PATH];
     char workDir[MAX_PATH + 16];
@@ -47,6 +48,7 @@ struct Options {
     int  overheadMb;
     int  variant;                                // 0: sve
 };
+}
 
 //  opcije
 
@@ -146,6 +148,7 @@ static bool parse_options(int argc, char** argv, Options* o)
 
 //  jedna varijanta
 
+namespace {
 struct RunState {
     ChildProcess services[STRESS2_SERVICES];
     ChildProcess receiver;
@@ -154,6 +157,7 @@ struct RunState {
     bool         receiverStarted;
     bool         senderStarted;
 };
+}
 
 static bool fail(Stress2Result* r, const char* reason)
 {
