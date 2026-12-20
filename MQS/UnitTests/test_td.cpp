@@ -593,7 +593,9 @@ static void test_tt_shutdown()
 
 constexpr int R1 = 10;                          // red na drugom servisu
 constexpr int PEER_CONN = 5000;                 // oznaka posiljaoca na drugom servisu
-constexpr int BIG_MANY = 1900;                  // dovoljno velikih poruka da napune vezu
+constexpr int BIG_LIMIT = 100000;               // najvise velikih poruka koje se salju dok se veza ne napuni
+constexpr int PROBE_BATCH = 256;                // posle koliko poruka se proverava da li okviri cekaju u PO
+constexpr int PROBE_PAUSE_MS = 20;              // pauza pre provere, da TS stigne da posalje sve sto moze
 constexpr int TICK_MS = 20;
 
 struct Frame {                                  // MSG ili ACK procitan sa veze
@@ -871,23 +873,31 @@ static void test_remote_loaded_output()
     int rcvBuf = 1024;
     setsockopt(p, SOL_SOCKET, SO_RCVBUF, (const char*)&rcvBuf, sizeof(rcvBuf));
     static char big[MAX_MESSAGE_SIZE];
-    int sent = 0;
-    for (int i = 1; i <= BIG_MANY; ++i)
-        sent += proto_send_send(s_a.sock, R1, i, false, big, sizeof(big)) && result_of(&s_a, R1, i) == R_OK;
-    CHECK(sent == BIG_MANY);
-    CHECK(send_msg(&s_a, R1, BIG_MANY + 1, true) == R_OK);
+    int sent = 0;                               // koliko staje u TCP bafere zavisi od sistema, pa se salje dok okviri ne ostanu u PO
+    while (sent < BIG_LIMIT && proto_send_send(s_a.sock, R1, sent + 1, false, big, sizeof(big)) &&
+        result_of(&s_a, R1, sent + 1) == R_OK) {
+        ++sent;
+        if (sent % PROBE_BATCH == 0) {
+            Sleep(PROBE_PAUSE_MS);
+            if (pool_free_count() <= TEST_POOL - PROBE_BATCH / 2)
+                break;
+        }
+    }
+    CHECK(sent > 0 && pool_free_count() < TEST_POOL);
+    const int lastId = sent + 1;
+    CHECK(send_msg(&s_a, R1, lastId, true) == R_OK);
     Sleep(MAX_SENDS * T_TT + QUIET_MS);
     CHECK(pending_count() == 1 && pending_next_deadline() == 0);        // jos ceka u PO
     CHECK(quiet(&s_a, F_NOTIFY));
 
     Frame f = {};
     int good = 0;
-    for (int i = 1; i <= BIG_MANY; ++i)
+    for (int i = 1; i <= sent; ++i)
         good += got_msg(p, i, &f);
-    CHECK(good == BIG_MANY);
-    CHECK(got_msg(p, BIG_MANY + 1, &f));
-    CHECK(proto_send_ack(p, R1, BIG_MANY + 1, f.connId));
-    CHECK(notified(&s_a, R1, BIG_MANY + 1, N_DELIVERED));
+    CHECK(good == sent);
+    CHECK(got_msg(p, lastId, &f));
+    CHECK(proto_send_ack(p, R1, lastId, f.connId));
+    CHECK(notified(&s_a, R1, lastId, N_DELIVERED));
     CHECK(settle(pool_free_count, TEST_POOL));
     closesocket(p);
     stop();

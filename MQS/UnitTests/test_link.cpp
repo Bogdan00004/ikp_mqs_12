@@ -19,6 +19,9 @@ constexpr int WAIT_MS = 5000;
 constexpr int QUIET_MS = 300;
 constexpr int T_LINK = 200;
 constexpr int TICK_MS = 20;                    // tik sistemskog sata je ~16 ms
+constexpr int MAX_PROBE = 100000;              // najvise poruka koje se salju dok se veza ne napuni
+constexpr int PROBE_BATCH = 256;               // posle koliko poruka se proverava da li okviri cekaju u PO
+constexpr int PROBE_PAUSE_MS = 20;             // pauza pre provere, da TS stigne da posalje sve sto moze
 constexpr int SLACK_MS = 400;
 constexpr int SENDER_CONN = 777;               // ID veze posiljaoca koji ne postoji u tabeli procesa
 constexpr DWORD STOP_LIMIT_MS = 2000;
@@ -262,9 +265,15 @@ static void test_shutdown()
     CHECK(wait_up(true));
     int rcvBuf = 1024;
     setsockopt(p, SOL_SOCKET, SO_RCVBUF, (const char*)&rcvBuf, sizeof(rcvBuf));
-    int posted = 0;
-    for (int i = 1; i <= TEST_POOL; ++i)
+    int posted = 0;                            // koliko staje u TCP bafere zavisi od sistema, pa se salje dok okviri ne ostanu u PO
+    for (int i = 1; i <= MAX_PROBE; ++i) {
         posted += post_msg(i, false, MAX_MESSAGE_SIZE);
+        if (i % PROBE_BATCH == 0) {
+            Sleep(PROBE_PAUSE_MS);
+            if (pool_free_count() <= TEST_POOL - PROBE_BATCH / 2)
+                break;
+        }
+    }
     CHECK(posted > 0);
     Sleep(QUIET_MS);
     CHECK(pool_free_count() < TEST_POOL);      // okviri cekaju u PO
